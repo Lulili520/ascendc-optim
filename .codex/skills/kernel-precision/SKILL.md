@@ -23,7 +23,7 @@ model state 和确定的 reshape/permute/模块计算得到，禁止补随机 Te
 已知子图缺少适配器时必须在 OPP 构建前写 `ADAPTER_MISSING`，不得误记为
 `PRECISION_FAILED`，也不得进入性能或策略阶段。
 
-入口构建 Host/Kernel、安装独立 vendor，并用同一组原始输入运行 reference 和自定义算子。队列调度时精度与性能共用唯一设备验证槽，不与任何其他 NPU 验证进程并发；首次无 expected 缓存时先执行自定义 Kernel smoke，成功后才运行 reference。只验证一个原始 shape，输出转 FP32，使用 `atol=1e-2, rtol=1e-2`。同一算子的 reference 源码、初始化参数、Torch 版本和 seed 未变化时，在临时目录复用固定输入与 expected；Kernel 源码变化只重跑自定义算子。缓存不进入训练数据，算子队列终止时清理。
+入口构建 Host/Kernel、安装独立 vendor，并用同一组原始输入运行 reference 和自定义算子。队列调度时精度与性能共用唯一设备验证槽，不与任何其他 NPU 验证进程并发；首次无 expected 缓存时先执行自定义 Kernel smoke，成功后才运行 reference。只验证一个原始 shape，输出转 FP32，使用 `atol=1e-2, rtol=1e-2`。同一算子的 reference 源码、初始化参数、Torch 版本和 seed 未变化时，在临时目录复用固定输入与 expected；Kernel 源码变化只重跑自定义算子。算子进入终态时清理临时缓存。
 缓存使用临时文件原子发布；写入失败或进程异常时立即删除未完成的 `.pt.tmp`，禁止让部分 reference 缓存持续占用磁盘。
 落盘前按输入、expected 和 model state 的原始字节数检查可用空间，并预留 512 MiB；空间不足时跳过缓存落盘，但继续当前精度比较。
 

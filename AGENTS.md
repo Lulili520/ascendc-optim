@@ -1,11 +1,11 @@
-# AscendC KernelBench 910B 工作规范
+# AscendC 910B Agent 自动化算子优化规范
 
-本仓库用最短闭环优化 AscendC 算子并导出 OPD self-distill 数据：完整源码直接产生一个策略，实施后只用精度和 Task Duration 判断结果。
+控制器管理算子版本、调度 Agent 并串行执行设备验证。规划 Agent 从完整源码推导一份策略，实施 Agent 在独立子版本中落地。以精度和 Task Duration 判断是否接受新版本。
 
 ## 边界与版本
 
 - 原始工程 `kernel/<KernelBench910B|Attention910B|MHC910B>/<OperatorName>` 和 PyTorch reference 禁止修改；原始工程不按 level 分目录。
-- 工作版本为 `kernel_workspace/<Suite>/<OperatorName>_<version>`；普通优化只修改其 `op_host/`、`op_kernel/`，复用 `CppExtension`。三个 suite 的队列、锁、版本和数据彼此隔离，精度与性能仍共享唯一设备验证槽。
+- 工作版本为 `kernel_workspace/<Suite>/<OperatorName>_<version>`。普通优化只修改其 `op_host/`、`op_kernel/`，复用 `CppExtension`。三个 suite 的队列、队列锁、版本和归档彼此隔离，精度与性能共享唯一设备验证槽。
 - 所有 Python、Torch-NPU 和 CANN 命令先执行 `source /data/lu/activate_evokernel.sh`。
 - 不同算子使用独立 vendor 和独立 agent 上下文；规划和实施最多并发处理4个算子。所有精度与性能命令共用唯一设备验证槽，任一时刻只允许一个验证进程执行 NPU Kernel；精度和 Task Duration 禁止互相并发。
 - 首次复制完整工程为 `_0`；已存在则复用，禁止覆盖。新版本从当前已接受版本依次复制为 `_1` 至 `_4`。
@@ -31,13 +31,13 @@ kinds 按直接变化量判定并去重：Cube 主路径的 MNK/K/L1/L0/FixPipe 
 {"strategy":{"kinds":["..."],"evidence":["文件::symbol | 源码事实 | 静态成本公式"],"reasoning":["[任务] ...","[现状] ...","[问题] ...","[策略] ...","[推导] ...","[边界] ..."],"targets":["..."],"changes":["..."],"guards":["..."]}}
 ```
 
-非空策略还必须生成内部 `strategy/planning.json`，固定计算模式、shape 模型、任务映射、参数、Buffer、搬运、计算、完整静态工作向量和证明，并绑定当前源码指纹。该文件只服务实施和校验，不进入训练数据。
+非空策略还必须生成内部 `strategy/planning.json`，固定计算模式、shape 模型、任务映射、参数、Buffer、搬运、计算、完整静态工作向量和证明，并绑定当前源码指纹。该文件供实施 Agent 和校验器使用。
 
 ## 实施与修复
 
 必须使用 `kernel-implementation` skill。控制器创建干净 child 并冻结策略；Agent 只实施该策略，只修改 child 的 `op_host/`、`op_kernel/`，记录 `strategy/implementation.json`，不得重新诊断或扩展优化。
 
-实施后先精度、后时延。控制器命令异常最多执行两次，仍失败则以对应阶段失败终止，禁止无限重试。构建或精度报告失败时，可依据直接错误证据在冻结策略范围内最小修复，最多三次；每次源码变化均重新构建和验证。性能失败不触发源码修改。
+实施后先精度、后时延。控制器命令异常最多执行两次，仍失败则以对应阶段失败终止。child 构建失败时，控制器可依据编译器直接证据在冻结策略范围内发起最多三次 `compile_fix`。每次源码变化均重新构建和验证。性能失败不触发源码修改。
 
 ## 精度
 
@@ -53,7 +53,7 @@ python .codex/skills/kernel-precision/scripts/validate_precision.py \
 - reference 源码、参数、Torch 和 seed 不变时，可在临时目录复用输入及 expected；Kernel 变化只重跑自定义算子。
 - 输出转 FP32，以 `atol=1e-2,rtol=1e-2` 比较。
 - 退出码为 0、打印 `precision=PASS` 且 `precision.json` 指纹匹配才通过。
-- `precision.json` 只作正确性门禁和失败诊断，不进入训练数据。
+- `precision.json` 用于正确性门禁、失败诊断和提取实际输入规格。
 - 环境失败识别必须同时读取 `precision.json` 与其指向的详细构建/运行日志；`No space left`、设备忙或工具缺失不得固化为 Kernel `BUILD_FAILED`，环境恢复后可用 `--recover-environment-failures` 精确重置这些项。
 
 ## 时延
@@ -82,9 +82,9 @@ baseline 精度/时延 -> 源码策略 -> child 实施 -> 精度 -> Task Duratio
                          +---- 收益通过后继续 ----+
 ```
 
-child 构建或精度失败时不建立独立 repair：归档失败 child，把直接错误证据反馈给父版本重新完整规划。同一算子最多进行 3 次跨 child replan，达到上限时置 `implementation_blocked`，禁止清空历史后无限重试。遇到 `strategy=null`、收益不超过 5% 或原始 `_0` 硬失败即停止；最多接受四个 child（到 `_4`），不创建 `_5`。批量失败记录阶段后继续下一算子。
+child 编译修复用尽或精度失败时，归档失败 child，把直接错误证据反馈给父版本重新完整规划。同一算子最多进行 3 次跨 child replan，达到上限时置 `implementation_blocked`，禁止清空历史后无限重试。遇到 `strategy=null`、收益不超过 5% 或原始 `_0` 硬失败即停止。接受 `_4` 后直接结束，不再规划或创建 `_5`。批量失败记录阶段后继续下一算子。
 
-## 文件与训练数据
+## 工作版本与优化结果
 
 ```text
 <OperatorName>_<version>/
@@ -94,9 +94,4 @@ child 构建或精度失败时不建立独立 repair：归档失败 child，把�
 └── workspace.json
 ```
 
-训练样本只保留 `system_prompt`、`input`、`output`、`ops`：input 是完整精简 Host/Kernel，output 是父版本唯一 strategy。对后续新优化，Task Duration、精度和 implementation 只用于确认 child 正确且收益超过 5%，不进入模型输入输出；既有训练数据不追溯重筛。
-
-```text
-parent source + strategy -> child implementation -> precision PASS
-                         -> Task Duration 改善 > 5% -> 一条监督样本
-```
+每个算子结束时清理临时 reference 缓存，在套件的 `optimization_queue.json` 中保存终态、原因和结束时间。保留工作版本的源码、策略、实施记录、精度报告和时延证据。重新优化时从已接受版本中选择有效时延最低者，归档位于 `kernel_workspace/<Suite>/archives/`。

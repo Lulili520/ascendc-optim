@@ -1,153 +1,101 @@
 # AscendC Optim
 
-AscendC Optim 是一套面向 AscendC 910B 算子的源码优化与 OPD self-distill 数据生成流程。它从完整 Host/Kernel 源码中推导确定性优化策略，实施后使用精度和 `Task Duration(us)` 验证结果，最后导出适合下游 Qwen3-8B 学习的紧凑策略数据。
+面向昇腾 910B 的 Agent 自动化算子优化框架。规划 Agent 从完整 Host 和 Kernel 源码推导优化策略，实施 Agent 在独立子版本中修改代码。控制器负责版本管理、编译部署、精度校验和性能采集，保留可复用的优化版本和验证证据。
 
-## 当前规模
-
-| Suite | 有效算子 | 策略数据 |
-|---|---:|---:|
-| KernelBench910B | 45 | 73 |
-| Attention910B | 29 | 53 |
-| MHC910B | 9 | 14 |
-| 合计 | **83** | **140** |
-
-完整的初始性能、最佳版本、最佳时延和总降幅见 [算子优化汇总](docs/operator_optimization_summary.md)。
-
-## 优化闭环
+## 优化流程
 
 ```text
-baseline 精度/时延
-        ↓
-完整 Host/Kernel 源码分析
-        ↓
-planning.json + strategy.json
-        ↓
-干净 child 实施 + implementation.json
-        ↓
-精度 PASS
-        ↓
-Task Duration 改善 > 5%
-        ↓
-继续迭代（最多到 `_4`）+ 导出策略数据
+_0 基线精度与时延
+       ↓
+完整源码分析 → 冻结策略 → 创建子版本 → 实施与静态校验
+       ↑                                    ↓
+       │                                精度 PASS
+       │                                    ↓
+       └── 接受并继续 ← 降幅 > 5% ← 采集 Task Duration
+                                      ↓ 降幅 ≤ 5%
+                                  保留已接受的最佳版本
 ```
 
-主要原则：
+- 每个算子使用独立的规划和实施会话。单个控制器有 4 个工作线程，最多同时运行 2 个 Agent。三个套件分别管理队列，共用一个设备验证槽。
+- 每轮形成一份有源码证据的策略。没有确定可实施的优化时，以 `strategy:null` 结束。接受第 4 个子版本后直接结束。
+- 只修改子版本的 `op_host/` 和 `op_kernel/`，复用 `CppExtension`。源码指纹变化后，旧的精度和时延结果失效。
+- 在固定原始输入上与 PyTorch reference 比较，FP32 下使用 `atol=rtol=1e-2`。精度通过后，在 msprof 外预热一次，再采集一次 PipeUtilization。唯一性能指标为 `Task Duration(us)`。
+- 子版本时延相对此前最低有效时延严格下降超过 5% 才继续。编译失败可依据直接证据在原策略内修复，精度失败或编译修复用尽后退回父版本重新规划。
 
-- 每个算子使用独立 Agent 上下文。
-- 规划和实施可并发，精度与性能验证共用唯一设备槽并严格串行。
-- 策略必须基于可定位的源码证据，并闭合任务、tile、Buffer、地址、dtype、tail、同步和 ABI。
-- 不使用候选参数试跑代替静态推导。
-- 精度不通过时不采集性能。
-- `strategy:null`、退化、无效版本和不完整链路不进入正式训练数据。
+## 代码入口
 
-## 数据格式
+| 组件 | 职责 |
+|---|---|
+| [控制器](.codex/run_kernelbench_optimization.py) | 管理队列、Agent 会话、版本、设备锁和失败恢复 |
+| [套件配置](.codex/suite_config.py) | 解析工程、算子规格及 PyTorch reference 映射 |
+| [架构知识](.codex/kernel-knowledge/) | 提供硬件容量、数据搬运、计算和同步约束 |
+| [kernel-strategy](.codex/skills/kernel-strategy/SKILL.md) | 生成并校验 `planning.json` 和 `strategy.json` |
+| [kernel-implementation](.codex/skills/kernel-implementation/SKILL.md) | 实施冻结策略，检查源码变化并记录 `implementation.json` |
+| [kernel-precision](.codex/skills/kernel-precision/SKILL.md) | 构建、安装独立 vendor、校验精度 |
+| [kernel-performance](.codex/skills/kernel-performance/SKILL.md) | 采集时延并判断是否接受子版本 |
 
-正式 JSONL 位于 `datasets/`：
+## 运行
 
-- `kernel_policy_data.jsonl`
-- `attention910b_policy_data.jsonl`
-- `mhc910b_policy_data.jsonl`
-
-每条数据只包含四个字符串字段：
-
-```json
-{
-  "system_prompt": "稳定的策略任务说明",
-  "input": "[OP] + [HOST] + [KERNEL]",
-  "output": "{\"strategy\":{...}}",
-  "ops": "OperatorName_version"
-}
-```
-
-`output.strategy` 由以下字段组成：
-
-- `kinds`：优化类型，可取 `reuse_onchip`、`batch_transfer`、`vectorize`、`cube`、`resize_tile`、`parallelize`、`pipeline`。
-- `evidence`：可从输入源码定位的问题证据。
-- `reasoning`：任务、现状、问题、策略、推导和边界六段统一推理。
-- `targets`：需要变更的真实源码 symbol。
-- `changes`：每个 target 的 current-to-target 修改。
-- `guards`：数学、所有权、容量、地址、tail、同步和 ABI 不变量。
-
-精度、时延、收益和工作区状态只用于数据资格判定，不进入模型的 input/output。
-
-## 仓库结构
+需要 Codex CLI、CANN、Torch-NPU、AscendC SDK 和可用的 910B 设备。当前架构索引包含 Ascend910B2C。原始工程和工作版本均保存在本机，Git 只管理框架、知识库、测试和文档。
 
 ```text
-.
-├── .codex/
-│   ├── kernel-knowledge/          # 实施与架构知识
-│   ├── skills/                    # strategy/implementation/precision/performance/data
-│   ├── run_kernelbench_optimization.py
-│   └── prepare_suite_workspace.py
-├── datasets/                     # OPD self-distill JSONL 及审计文件
-├── docs/                         # 性能汇总
-├── AGENTS.md                     # 完整工作规范
-└── README.md
+kernel/<Suite>/<OperatorName>/                 原始工程，只读
+kernel/pytorch-references/<ReferenceSuite>/   PyTorch reference，只读
+kernel_workspace/<Suite>/<OperatorName>_0/    基线工作版本
 ```
 
-以下大型本地目录默认不上传 Git：
-
-- `kernel/`：原始算子与 PyTorch reference。
-- `kernel_workspace/`：可构建的版本、精度和性能证据。
-- `kernel_eval_workspace/`：下游模型评测工作区。
-- `train_result/`：优化归档。
-
-## 环境
-
-需要可用的 CANN、Torch-NPU、AscendC SDK 和 910B 设备。运行任何 Python、Torch-NPU 或 CANN 命令前，先激活环境：
+套件可选 `KernelBench910B`、`Attention910B`、`MHC910B`，对应的 reference 目录为 `KernelBench`、`Attention`、`MHC`。在仓库根目录运行命令，每个新 shell 先激活环境。首次使用时探测设备，三个套件共用这份硬件配置。
 
 ```bash
 source /data/lu/activate_evokernel.sh
+python .codex/skills/kernel-performance/scripts/probe_hardware.py --device 0
 ```
 
-## 常用命令
-
-初始化 Attention 或 MHC suite 的本地 `_0` 工作区：
+KernelBench 需预先准备完整的 `_0` 工程及 `workspace.json`。Attention 和 MHC 可在首次准备工作区时使用 [初始化脚本](.codex/prepare_suite_workspace.py)，例如下列命令。
 
 ```bash
 python .codex/prepare_suite_workspace.py --suite Attention910B
 ```
 
-重建现有队列：
+首次建队或需要根据已有版本重建队列时执行 `--rebuild`。它会重置队列和进度日志。已有队列恢复运行时直接执行第二行。
 
 ```bash
 python .codex/run_kernelbench_optimization.py --suite KernelBench910B --rebuild
-```
-
-启动优化：
-
-```bash
 python .codex/run_kernelbench_optimization.py --suite KernelBench910B
 ```
 
-从正式最佳版本重开指定算子：
+下列管理命令分别用于查看下一阶段、在环境恢复后重置相关失败项、从已接受的最佳版本重开指定算子。重开会归档后续版本并重建目标队列。修改队列前先停止同一套件的控制器。
 
 ```bash
-python .codex/run_kernelbench_optimization.py --suite KernelBench910B \
-  --reopen-ops 'OperatorA,OperatorB'
+python .codex/run_kernelbench_optimization.py --suite KernelBench910B --show-stages
+python .codex/run_kernelbench_optimization.py --suite KernelBench910B --recover-environment-failures
+python .codex/run_kernelbench_optimization.py --suite KernelBench910B --reopen-ops 'SoftmaxCustom,LayerNormCustom'
 ```
 
-重新导出策略数据：
+## 查看结果
 
-```bash
-python .codex/skills/kernel-policy-data/scripts/export_policy_data.py \
-  --suite KernelBench910B --output datasets/kernel_policy_data.jsonl
+```text
+kernel_workspace/<Suite>/
+├── optimization_queue.json       各算子状态、停止原因和重规划历史
+├── optimization_progress.tsv     各阶段执行记录
+├── optimization_runs/            Agent 输入、输出与控制器命令日志
+├── archives/                     重开版本及失败策略归档
+└── <OperatorName>_<version>/
+    ├── workspace.json            父版本、vendor、状态和源码指纹
+    ├── op_host/、op_kernel/、CppExtension/
+    ├── strategy/                 规划、策略或实施记录
+    ├── precision/                precision.json 和构建、验证日志
+    └── performance/              latency.json、原始 CSV 和 msprof 日志
 ```
 
-详细的版本、并发、精度、性能和数据契约见 [AGENTS.md](AGENTS.md)。
+可通过 `performance/latency.json` 中的 `accepted`、`task_duration_us` 和 `improvement_percent` 了解每轮结果。[历史性能汇总](docs/operator_optimization_summary.md) 收录 83 个算子，其中 KernelBench 45 个、Attention 29 个、MHC 9 个。表中按已验证最低时延展示结果，继续迭代时使用已接受版本。详细契约见 [AGENTS.md](AGENTS.md)。
 
 ## 测试
 
 ```bash
 source /data/lu/activate_evokernel.sh
 python -m unittest discover -s .codex/tests -p 'test_*.py'
-python -m unittest discover -s .codex/skills/kernel-strategy/tests -p 'test_*.py'
-python -m unittest discover -s .codex/skills/kernel-implementation/tests -p 'test_*.py'
-python -m unittest discover -s .codex/skills/kernel-performance/tests -p 'test_*.py'
-python -m unittest discover -s .codex/skills/kernel-policy-data/tests -p 'test_*.py'
-python -m unittest discover -s .codex/skills/kernel-precision/tests -p 'test_*.py'
+for skill in kernel-strategy kernel-implementation kernel-precision kernel-performance; do
+  python -m unittest discover -s ".codex/skills/$skill/tests" -p 'test_*.py' || exit 1
+done
 ```
-
-## 说明
-
-本项目的策略只针对当前输入 shape、dtype、SDK 契约和可靠硬件容量中能静态闭合的修改。`strategy:null` 只表示“当前输入下没有确定可实施策略”，不表示算子在所有 shape 和架构上都没有优化空间。

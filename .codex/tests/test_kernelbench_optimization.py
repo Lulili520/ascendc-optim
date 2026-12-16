@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -120,9 +121,18 @@ class QueueContractTest(unittest.TestCase):
             self.assertIn("cube", contract["core"])
 
     def test_reference_metadata_recovers_matmul_k_without_allocating_tensors(self):
-        entry = {"parameters": ["A", "B"],
-                 "reference_candidates": ["level1/3_Batched_matrix_multiplication.py"]}
-        metadata = QUEUE.reference_input_metadata(entry)
+        entry = {"parameters": ["A", "B"], "reference_candidates": ["batched_matmul.py"]}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "batched_matmul.py").write_text(
+                "batch = 128\nm = 512\nk = 1024\nn = 2 * k\n"
+                "def get_inputs():\n"
+                "    a = torch.randn(batch, m, k)\n"
+                "    b = torch.randn(batch, k, n)\n"
+                "    return [a, b]\n"
+            )
+            with patch.object(QUEUE, "REFERENCES", root):
+                metadata = QUEUE.reference_input_metadata(entry)
         self.assertEqual(metadata["inputs"], [
             {"name": "A", "shape": [128, 512, 1024], "dtype": "torch.float32"},
             {"name": "B", "shape": [128, 1024, 2048], "dtype": "torch.float32"},
@@ -195,8 +205,12 @@ class QueueContractTest(unittest.TestCase):
         self.assertIn('item.setdefault("stage_attempts", {}).pop(stage_key(action), None)', source)
         self.assertIn('status in {"ADAPTER_MISSING", "BUILD_FAILED", "PRECISION_FAILED", "ENVIRONMENT_FAILED"}', source)
 
-    def test_current_device_maps_to_dav_2201(self):
-        profile, refs = QUEUE.architecture_profile()
+    def test_ascend_910b2c_maps_to_dav_2201(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "device_0.json").write_text(json.dumps({"identity": {"soc": "Ascend910B2C"}}))
+            with patch.object(QUEUE, "HARDWARE_ROOT", root):
+                profile, refs = QUEUE.architecture_profile()
         self.assertEqual(profile, "dav-2201")
         self.assertTrue(any(path.endswith("architecture-knowledge.md") for path in refs))
 
@@ -225,12 +239,49 @@ class QueueContractTest(unittest.TestCase):
             finally:
                 QUEUE.ASCENDC_TMPDIR = old_tmp
 
-    def test_policy_export_is_terminal_triggered_not_performance_triggered(self):
-        source = (ROOT / ".codex/run_kernelbench_optimization.py").read_text()
-        finish = source[source.index("def finish_item"):source.index("def export_policy_data")]
-        run_queue = source[source.index("def run_queue"):source.index("def source_bases")]
-        self.assertIn("export_policy_data()", finish)
-        self.assertNotIn('action["stage"] == "performance" and code == 0', run_queue)
+    def test_queue_finishes_without_launching_more_processes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            queue_path = root / "optimization_queue.json"
+            queue = {"items": [{"operator": "Op", "state": "pending"}]}
+            cache = root / "kernel_precision_reference_cache/Op.abc.pt"
+            cache.parent.mkdir()
+            cache.touch()
+            with patch.multiple(QUEUE, WORKSPACE=root, QUEUE=queue_path, ASCENDC_TMPDIR=root), \
+                    patch.object(QUEUE.subprocess, "Popen") as process:
+                QUEUE.run_queue(queue)
+                process.assert_not_called()
+            item = json.loads(queue_path.read_text())["items"][0]
+            self.assertEqual(item["state"], "prepare_failed")
+            self.assertEqual(item["result_reason"], "missing _0")
+            self.assertIn("finished_at", item)
+            self.assertFalse(cache.exists())
+
+    def test_last_accepted_child_stops_before_another_planning_call(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / "Op_4"
+            (project / "op_kernel").mkdir(parents=True)
+            (project / "op_kernel/k.cpp").write_text("void K() {}")
+            (project / "workspace.json").write_text(json.dumps({
+                "vendor": "test_vendor", "status": "PERFORMANCE_DONE",
+            }))
+            vendor = root / "vendors/test_vendor/bin/set_env.bash"
+            vendor.parent.mkdir(parents=True)
+            vendor.touch()
+            fp = QUEUE.fingerprint(project)
+            (project / "precision").mkdir()
+            (project / "precision/precision.json").write_text(json.dumps({
+                "status": "PASS", "exit_code": 0, "source_fingerprint": fp,
+            }))
+            (project / "performance").mkdir()
+            (project / "performance/latency.json").write_text(json.dumps({
+                "task_duration_us": 10, "accepted": True, "source_fingerprint": fp,
+            }))
+            with patch.multiple(QUEUE, WORKSPACE=root, VENDORS_ROOT=root / "vendors"):
+                action = QUEUE.next_action("Op")
+            self.assertEqual(action["kind"], "terminal")
+            self.assertEqual(action["state"], "completed_max_rounds")
 
     def test_replan_request_is_validated(self):
         with tempfile.TemporaryDirectory() as directory:

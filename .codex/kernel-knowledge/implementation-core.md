@@ -4,7 +4,7 @@ Strategy 和 Implementation 只读取当前问题涉及的章节。这里保存�
 
 ## transfer
 
-- 对每个 CopyIn/CopyOut 在内部逐项闭合 `方向、dtype_bytes、GM/片上offset、valid_elems、transfer_elems、compute_elems、allocated_elems、block/stride、full/tail、API`，并证明两端范围不越界；这些事实写入 planning 的 `transfers/buffers/proofs`，不增加训练输出字段。
+- 对每个 CopyIn/CopyOut 在内部逐项闭合 `方向、dtype_bytes、GM/片上offset、valid_elems、transfer_elems、compute_elems、allocated_elems、block/stride、full/tail、API`，并证明两端范围不越界。将这些事实写入 planning 的 `transfers/buffers/proofs`。
 - `align_elems = 32 / sizeof(dtype)`；普通 `DataCopy` 的 UB 实际子地址和搬运字节数必须满足当前架构对齐。Buffer 总容量对齐不能证明动态 `len`、`coreStart` 或 `LocalTensor[offset]` 对齐，Host 将 tile 截断为 `min(tile,total)` 后必须重新证明。
 - 分别确定 `valid_elems`、`transfer_elems`、`compute_elems`、`storage_stride`、`allocated_elems` 和 `writeback_elems`，满足有效范围不超过实际分配范围；二维片上地址只用 `storage_stride` 解码，不能把非对齐的有效长度直接当行跨度。padding 必须使用当前数学主体的单位元或安全值，无效元素不得写回。
 - 完整连续对齐块使用普通 `DataCopy`；非对齐尾块或固定非对齐行宽使用当前 headers 确认的 `DataCopyPad`/Ext，并以字节设置 `blockLen`。禁止为方便而让所有完整块走 Pad，也禁止普通 `DataCopy` 向上取整后读写 GM 有效范围之外。

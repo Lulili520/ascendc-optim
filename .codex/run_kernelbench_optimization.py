@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serial KernelBench optimizer: source strategy -> implementation -> precision -> latency."""
+"""Run AscendC optimization agents and serialize device validation across suites."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
-ROOT = Path("/data/lu/ascendc-optim")
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / ".codex"))
 from suite_config import SUITES, load_suite_manifest, suite_paths
 
@@ -48,8 +48,8 @@ LOG = WORKSPACE / "optimization_progress.tsv"
 LOCK = WORKSPACE / "optimization.lock"
 DEVICE_VALIDATION_LOCK = ROOT / "kernel_workspace/device_validation.lock"
 HARDWARE_ROOT = ROOT / "kernel_workspace/KernelBench910B/hardware"
-ARCHIVE_ROOT = ROOT / f"train_result/{SUITE.lower()}_optimization_archives"
-REJECTION_ROOT = ROOT / "train_result/kernelbench_strategy_rejections"
+ARCHIVE_ROOT = WORKSPACE / "archives"
+REJECTION_ROOT = ARCHIVE_ROOT / "rejected_strategies"
 ASCENDC_TMPDIR = Path("/data/lu/ascendc-tmp")
 VENDORS_ROOT = Path("/usr/local/Ascend/cann-9.0.0/opp/vendors")
 SDK_INCLUDE_ROOTS = (
@@ -596,15 +596,15 @@ def next_action(operator: str) -> dict:
         report = latency_report(project)
         return {"kind": "terminal", "state": "stopped_no_improvement",
                 "reason": f"_{version} improvement={report.get('improvement_percent')}% <= {MIN_IMPROVEMENT}%"}
+    if version >= MAX_ROUNDS:
+        return {"kind": "terminal", "state": "completed_max_rounds",
+                "reason": f"_{version}: four accepted optimization rounds complete"}
     if not strategy_ok(project):
         return {"kind": "agent", "stage": "planning", "version": version, "project": project}
     strategy = strategy_value(project)
     if strategy is None:
         return {"kind": "terminal", "state": "stopped_no_strategy",
                 "reason": f"_{version}: no currently closed source strategy"}
-    if version >= MAX_ROUNDS:
-        return {"kind": "terminal", "state": "completed_max_rounds",
-                "reason": f"_{version}: four accepted optimization rounds complete"}
     child = WORKSPACE / f"{operator}_{version + 1}"
     return {"kind": "agent", "stage": "implementation", "version": version,
             "project": project, "child": child}
@@ -839,25 +839,6 @@ def finish_item(queue: dict, item: dict, state: str, reason: str) -> None:
     item.update(state=state, result_reason=reason, finished_at=now())
     cleanup_cache(item["operator"])
     save(queue)
-    # Formal training data is stable only after this operator's optimization
-    # chain has reached a terminal state.  The exporter filters out every
-    # non-terminal operator recorded in the queue.
-    export_policy_data()
-
-
-def export_policy_data() -> int:
-    output = ROOT / "datasets" / ("kernel_policy_data.jsonl" if SUITE == "KernelBench910B"
-                                  else f"{SUITE.lower()}_policy_data.jsonl")
-    result = subprocess.run([
-        sys.executable,
-        str(ROOT / ".codex/skills/kernel-policy-data/scripts/export_policy_data.py"),
-        "--suite", SUITE,
-        "--output", str(output),
-    ], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    log = RUNS / "policy_data_export.log"
-    with log.open("a") as output:
-        output.write(f"{now()}\treturncode={result.returncode}\n{result.stdout}\n")
-    return result.returncode
 
 
 def execute_stage(item: dict, action: dict) -> int:
@@ -1005,8 +986,6 @@ def run_queue(queue: dict) -> None:
                 save(queue)
                 with LOG.open("a") as output:
                     output.write(f"{now()}\t{item['position']}\t{item['operator']}\t{key}\t{code}\n")
-    if not STOP_REQUESTED.is_set():
-        export_policy_data()
 
 
 def source_bases() -> list[Path]:
@@ -1111,8 +1090,7 @@ def reopen_selected(raw: str) -> None:
                 continue
             operator_archive.mkdir(parents=True, exist_ok=True)
             shutil.move(str(path), str(operator_archive / path.name))
-        for name in ("strategy/planning.json", "strategy/strategy.json",
-                     "strategy/terminal_policy.json", "bottleneck"):
+        for name in ("strategy/planning.json", "strategy/strategy.json", "bottleneck"):
             path = latest / name
             if path.exists():
                 operator_archive.mkdir(parents=True, exist_ok=True)
