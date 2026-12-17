@@ -12,6 +12,7 @@ SUITES = {
     "Attention910B": "Attention",
     "MHC910B": "MHC",
 }
+LOCAL_SUITE = "CANNBenchLocal"
 
 
 def normalize(value: str) -> str:
@@ -20,6 +21,9 @@ def normalize(value: str) -> str:
 
 
 def suite_paths(root: Path, suite: str) -> tuple[Path, Path, Path]:
+    if suite == LOCAL_SUITE:
+        data = root / "kernel/CANNBench/v2.1.1"
+        return data, root / "kernel_workspace" / suite, data / "official-tasks/data"
     if suite not in SUITES:
         raise ValueError(f"unsupported suite: {suite}")
     return (root / "kernel" / suite,
@@ -47,6 +51,9 @@ def _reference_map(reference_root: Path) -> dict[str, list[str]]:
 
 def load_suite_manifest(root: Path, suite: str) -> dict[str, dict]:
     project_root, _, references = suite_paths(root, suite)
+    if suite == LOCAL_SUITE:
+        rows = json.loads((project_root / "operators.json").read_text())["operators"]
+        return {row["operator"]: dict(row, function=row["id"]) for row in rows}
     if suite == "KernelBench910B":
         value = json.loads((project_root / "manifest.json").read_text(encoding="utf-8"))
         if not isinstance(value, dict):

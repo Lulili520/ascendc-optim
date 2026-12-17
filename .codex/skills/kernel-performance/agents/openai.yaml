@@ -1,4 +1,4 @@
 interface:
   display_name: "AscendC 算子性能采集"
-  short_description: "预热一次并采集一次正式 Task Duration"
-  default_prompt: "使用 $kernel-performance 验证精度门禁，预热一次，再用一次 PipeUtilization 采集 Task Duration。"
+  short_description: "按套件采集 CANNBench 完整调用时延或 910B Task Duration"
+  default_prompt: "使用 $kernel-performance 验证精度门禁。CANNBenchLocal 采用官方完整调用中位数，原有 910B 套件采集一次 PipeUtilization 的 Task Duration。"

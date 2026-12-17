@@ -1,6 +1,19 @@
 # AscendC Optim
 
-面向昇腾 910B 的 Agent 自动化算子优化框架。规划 Agent 从完整 Host 和 Kernel 源码推导优化策略，实施 Agent 在独立子版本中修改代码。控制器负责版本管理、编译部署、精度校验和性能采集，保留可复用的优化版本和验证证据。
+面向昇腾的 Agent 自动化算子优化框架。规划 Agent 从完整 Host 和 Kernel 源码推导优化策略，实施 Agent 在独立子版本中修改代码。控制器负责版本管理、编译部署、精度校验和性能采集，保留可复用的优化版本和验证证据。
+
+## CANNBench 本地运行
+
+在配置好 `/data/lu/activate_evokernel.sh` 的昇腾主机上运行。脚本自动激活环境。第一次建议用 Exp 的 BF16 非对齐用例 12 测试本地工具链。
+
+```bash
+./cannbench.sh Exp --case 12 --baseline
+./cannbench.sh Exp --case 12
+```
+
+第一条只编译和测量基线，无需 Codex CLI。第二条复用有效基线，启动现有 Agent 控制器。省略 `--case` 默认用例 1。两条命令都不访问 CANNBench 评测服务。详见[本地运行说明](docs/cannbench_local.md)。
+
+本地时延使用 CANNBench v2.1.1 的 `OpRunner` 和 `PerfEvaluator`。试跑 1 次、预热 3 次、正式采集 5 次。每次调用包含的所有 Kernel 时延先求和，再取 5 次总耗时的中位数。旧计时结果保留在原工作区，升级后首次运行重新建立基线。
 
 ## 优化流程
 
@@ -11,7 +24,7 @@ _0 基线精度与时延
        ↑                                    ↓
        │                                精度 PASS
        │                                    ↓
-       └── 接受并继续 ← 降幅 > 5% ← 采集 Task Duration
+       └── 接受并继续 ← 降幅 > 5% ← 采集设备时延
                                       ↓ 降幅 ≤ 5%
                                   保留已接受的最佳版本
 ```
@@ -19,7 +32,7 @@ _0 基线精度与时延
 - 每个算子使用独立的规划和实施会话。单个控制器有 4 个工作线程，最多同时运行 2 个 Agent。三个套件分别管理队列，共用一个设备验证槽。
 - 每轮形成一份有源码证据的策略。没有确定可实施的优化时，以 `strategy:null` 结束。接受第 4 个子版本后直接结束。
 - 只修改子版本的 `op_host/` 和 `op_kernel/`，复用 `CppExtension`。源码指纹变化后，旧的精度和时延结果失效。
-- 在固定原始输入上与 PyTorch reference 比较，FP32 下使用 `atol=rtol=1e-2`。精度通过后，在 msprof 外预热一次，再采集一次 PipeUtilization。唯一性能指标为 `Task Duration(us)`。
+- 在固定原始输入上与 PyTorch reference 比较，FP32 下使用 `atol=rtol=1e-2`。精度通过后，CANNBenchLocal 采用官方 `elapsed_us`。原有 910B 套件在 msprof 外预热一次，再采集一次 PipeUtilization 的 `Task Duration(us)`。
 - 子版本时延相对此前最低有效时延严格下降超过 5% 才继续。编译失败可依据直接证据在原策略内修复，精度失败或编译修复用尽后退回父版本重新规划。
 
 ## 代码入口
@@ -34,7 +47,7 @@ _0 基线精度与时延
 | [kernel-precision](.codex/skills/kernel-precision/SKILL.md) | 构建、安装独立 vendor、校验精度 |
 | [kernel-performance](.codex/skills/kernel-performance/SKILL.md) | 采集时延并判断是否接受子版本 |
 
-## 运行
+## 运行原有 910B 套件
 
 需要 Codex CLI、CANN、Torch-NPU、AscendC SDK 和可用的 910B 设备。当前架构索引包含 Ascend910B2C。原始工程和工作版本均保存在本机，Git 只管理框架、知识库、测试和文档。
 

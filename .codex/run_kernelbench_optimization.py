@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / ".codex"))
-from suite_config import SUITES, load_suite_manifest, suite_paths
+from suite_config import LOCAL_SUITE, SUITES, load_suite_manifest, suite_paths
 
 
 def consume_suite_argument() -> str:
@@ -35,21 +35,31 @@ def consume_suite_argument() -> str:
         raise SystemExit("--suite requires a value")
     suite = sys.argv[index + 1]
     del sys.argv[index:index + 2]
-    if suite not in SUITES:
+    if suite not in SUITES and suite != LOCAL_SUITE:
         raise SystemExit(f"unsupported suite: {suite}")
     return suite
 
 
 SUITE = consume_suite_argument()
 SOURCE_PROJECTS, WORKSPACE, REFERENCES = suite_paths(ROOT, SUITE)
-QUEUE = WORKSPACE / "optimization_queue.json"
-RUNS = WORKSPACE / "optimization_runs"
-LOG = WORKSPACE / "optimization_progress.tsv"
-LOCK = WORKSPACE / "optimization.lock"
 DEVICE_VALIDATION_LOCK = ROOT / "kernel_workspace/device_validation.lock"
 HARDWARE_ROOT = ROOT / "kernel_workspace/KernelBench910B/hardware"
-ARCHIVE_ROOT = WORKSPACE / "archives"
-REJECTION_ROOT = ARCHIVE_ROOT / "rejected_strategies"
+
+
+def configure_workspace(directory: Path) -> None:
+    global WORKSPACE, QUEUE, RUNS, LOG, LOCK, ARCHIVE_ROOT, REJECTION_ROOT, HARDWARE_ROOT
+    WORKSPACE = directory
+    QUEUE = directory / "optimization_queue.json"
+    RUNS = directory / "optimization_runs"
+    LOG = directory / "optimization_progress.tsv"
+    LOCK = directory / "optimization.lock"
+    ARCHIVE_ROOT = directory / "archives"
+    REJECTION_ROOT = ARCHIVE_ROOT / "rejected_strategies"
+    if SUITE == LOCAL_SUITE:
+        HARDWARE_ROOT = directory / "hardware"
+
+
+configure_workspace(WORKSPACE)
 ASCENDC_TMPDIR = Path("/data/lu/ascendc-tmp")
 VENDORS_ROOT = Path("/usr/local/Ascend/cann-9.0.0/opp/vendors")
 SDK_INCLUDE_ROOTS = (
@@ -321,6 +331,9 @@ def planning_contract(project: Path, profile: str) -> dict:
 
 
 def precision_ok(project: Path) -> bool:
+    if SUITE == LOCAL_SUITE:
+        from cannbench_local import precision_valid
+        return precision_valid(project, fingerprint(project))
     report = load_json(project / "precision/precision.json") or {}
     current = fingerprint(project)
     workspace = load_json(project / "workspace.json") or {}
@@ -338,8 +351,12 @@ def latency_report(project: Path) -> dict:
 
 def latency(project: Path) -> float | None:
     report = latency_report(project)
+    if SUITE == LOCAL_SUITE:
+        from cannbench_local import same_measurement
+        if not precision_ok(project) or not same_measurement(project, report):
+            return None
     current = fingerprint(project)
-    value = report.get("task_duration_us")
+    value = report.get("elapsed_us" if SUITE == LOCAL_SUITE else "task_duration_us")
     if (current and report.get("source_fingerprint") == current
             and isinstance(value, (int, float)) and math.isfinite(value) and value > 0):
         return float(value)
@@ -374,6 +391,15 @@ def strategy_value(project: Path) -> dict | None | object:
 
 
 def implementation_ok(parent: Path, child: Path) -> bool:
+    if SUITE == LOCAL_SUITE:
+        from cannbench_local import check_plugin
+        meta = load_json(parent / "cannbench.json")
+        if not meta or meta != load_json(child / "cannbench.json"):
+            return False
+        try:
+            check_plugin(child, meta)
+        except (ValueError, OSError):
+            return False
     result = subprocess.run([
         sys.executable,
         str(ROOT / ".codex/skills/kernel-implementation/scripts/validate_implementation.py"),
@@ -539,6 +565,10 @@ def architecture_profile() -> tuple[str, list[str]]:
     index = load_json(ROOT / ".codex/kernel-knowledge/architecture-index.json") or {}
     entry = index.get(soc) if isinstance(soc, str) else None
     profile = entry.get("profile") if isinstance(entry, dict) else None
+    if SUITE == LOCAL_SUITE and isinstance(soc, str) and soc.startswith(("Ascend910B", "Ascend910_93")):
+        # Same compiler target as in the Direct Launch template. Capacity
+        # and core counts must still come from this device's hardware probe.
+        profile = "dav-2201"
     if not isinstance(profile, str) or not profile:
         raise RuntimeError(f"无法从 {device_path} 的精确 SoC 身份解析架构 profile")
     return profile, [
@@ -663,7 +693,7 @@ def stage_input(operator: str, action: dict, attempt: int) -> Path:
         precision = load_json(project / "precision/precision.json") or {}
         metadata = {"inputs": precision.get("input_metadata") or [],
                     "init_args": precision.get("init_args") or []}
-        if not metadata["inputs"]:
+        if not metadata["inputs"] and SUITE != LOCAL_SUITE:
             metadata = reference_input_metadata(entry)
         profile, _ = architecture_profile()
         payload.update({
@@ -717,6 +747,14 @@ def stage_input(operator: str, action: dict, attempt: int) -> Path:
                             strategy, action["stage"] == "compile_fix")})
         if action["stage"] == "compile_fix":
             payload["failure"] = failure(child)
+    if SUITE == LOCAL_SUITE:
+        from cannbench_local import agent_contract
+        payload["cannbench"] = agent_contract(operator, project)
+        if action["stage"] == "planning":
+            payload["op"]["parameters"] = [arg["name"] for arg in metadata["inputs"]]
+            payload["validation_commands"] = [
+                "source /data/lu/activate_evokernel.sh && " + command
+                for command in payload["validation_commands"]]
     directory = RUNS / f"{operator}.stages"
     directory.mkdir(parents=True, exist_ok=True)
     label = action["stage"]
@@ -728,6 +766,10 @@ def stage_input(operator: str, action: dict, attempt: int) -> Path:
 def prompt(input_path: Path, action: dict) -> str:
     common = (f"只处理 {input_path}，遵守 {ROOT / 'AGENTS.md'}；使用绝对路径；"
               "不读取其他算子、历史结果或reference，不运行precision、performance或msprof。")
+    if SUITE == LOCAL_SUITE:
+        common += ("遵守 input.cannbench。op_host 是只读的 Direct Launch 插件，"
+                   "只可在 child 的 op_kernel 实施。保持动态 shape、dtype、参数、所有尾块及 ABI，"
+                   "不得特判测试用例、改变用例或提交远端。")
     if action["stage"] == "planning":
         return common + ("完整读取 kernel-strategy SKILL.md、其直接引用的方法、input列出的全部源码和"
                          "knowledge_contract；一次闭合全部确定问题。若有replan_feedback，不得重复已证伪设计。"
@@ -779,6 +821,10 @@ def run_agent(item: dict, action: dict) -> int:
                 "-o", str(final), contexts[context_key]]
     else:
         args += ["-C", str(ROOT)]
+    if SUITE == LOCAL_SUITE:
+        # The portable local kit contains no .git directory.
+        args.remove("--dangerously-bypass-approvals-and-sandbox")
+        args[2:2] = ["--sandbox", "workspace-write", "--skip-git-repo-check"]
     args.append(prompt(input_path, action))
     env = os.environ.copy()
     env.update({"ASCENDC_TMPDIR": str(ASCENDC_TMPDIR), "TMPDIR": str(ASCENDC_TMPDIR)})
@@ -811,7 +857,7 @@ def run_command(item: dict, action: dict) -> int:
                f"--project-dir {shlex.quote(str(action['project']))} --suite {shlex.quote(SUITE)}")
     if action["stage"] == "performance":
         command += " --device 0"
-    key = f"v{action['version']}:{action['stage']}"
+    key = stage_key(action)
     attempt = item.get("stage_attempts", {}).get(key, 1)
     log = RUNS / f"{item['position']:03d}_{item['operator']}.v{action['version']}.{action['stage']}.attempt{attempt}.log"
     DEVICE_VALIDATION_LOCK.parent.mkdir(parents=True, exist_ok=True)
@@ -821,13 +867,25 @@ def run_command(item: dict, action: dict) -> int:
         # single physical device and therefore must be globally serialized.
         fcntl.flock(device_lock, fcntl.LOCK_EX)
         try:
-            return managed_run(["bash", "-lc", command], cwd=ROOT, stdout=output,
+            local_precision = SUITE == LOCAL_SUITE and action["stage"] == "precision"
+            if local_precision:
+                passed = action["project"] / "precision/command_pass.json"
+                passed.unlink(missing_ok=True)
+            code = managed_run(["bash", "-lc", command], cwd=ROOT, stdout=output,
                                stderr=subprocess.STDOUT, text=True)
+            if local_precision and code == 0:
+                from cannbench_local import write
+                if not re.search(r"^precision=PASS\b", log.read_text(errors="replace"), re.M):
+                    return 1
+                write(passed, {"exit_code": code, "source_fingerprint": fingerprint(action["project"])})
+            return code
         finally:
             fcntl.flock(device_lock, fcntl.LOCK_UN)
 
 
 def cleanup_cache(operator: str) -> None:
+    if SUITE == LOCAL_SUITE:
+        return
     directory = ASCENDC_TMPDIR / "kernel_precision_reference_cache"
     safe = re.sub(r"[^A-Za-z0-9_.-]", "_", operator)
     if directory.is_dir():
@@ -1197,6 +1255,10 @@ def recover_agent_failures() -> None:
 
 
 def main() -> None:
+    if SUITE == LOCAL_SUITE:
+        from cannbench_local import main as local_main
+        local_main(sys.modules[__name__])
+        return
     if len(sys.argv) == 3 and sys.argv[1] == "--initialize-op":
         initialize_one(sys.argv[2])
         return

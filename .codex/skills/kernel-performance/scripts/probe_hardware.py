@@ -7,6 +7,7 @@ import argparse
 import configparser
 import json
 import os
+import platform
 import re
 import subprocess
 import tempfile
@@ -59,9 +60,10 @@ def device_identity(logical_device: int) -> dict:
 
 
 def platform_values(cann: Path) -> dict:
-    include = cann / "x86_64-linux/asc/include"
-    public_include = cann / "x86_64-linux/include"
-    library = cann / "x86_64-linux/lib64"
+    target = cann / f"{platform.machine()}-linux"
+    include = target / "asc/include"
+    public_include = target / "include"
+    library = target / "lib64"
     if not include.is_dir() or not library.is_dir():
         raise RuntimeError("当前 CANN 缺少 PlatformAscendC host headers 或 libraries")
     with tempfile.TemporaryDirectory(prefix="ascend-hardware-probe-") as temp:
@@ -103,8 +105,11 @@ def platform_config(cann: Path, chip_name: str, values: dict) -> dict:
     }
 
 
-def probe(device: int) -> dict:
+def probe(device: int, *, soc: str | None = None) -> dict:
     identity = device_identity(device)
+    if soc:
+        # npu-smi may only report the chip family; torch_npu gives the subtype.
+        identity["chip_name"] = soc
     cann = resolve_cann()
     values = platform_values(cann)
     config = platform_config(cann, identity["chip_name"], values)

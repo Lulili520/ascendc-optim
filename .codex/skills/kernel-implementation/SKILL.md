@@ -5,6 +5,8 @@ description: 在控制器已创建的 AscendC KernelBench 910B child 中实施�
 
 # Kernel Implementation
 
+若 input 含 `cannbench`，只修改 child 的 `op_kernel/`。保留 `op_host/` 中的插件和全部调用接口，禁止修改 `cannbench.json`、基线、构建模板或测试数据。
+
 1. 阅读 [实施契约](references/implementation-method.md)，只实施父版本 `strategy/strategy.json` 中冻结的全量策略，并读取已通过校验的内部 `strategy/planning.json` 作为任务、布局、容量、地址和静态工作量证明。
 2. 根据 targets 和 changes 读取 [源码优化与实施契约](../../kernel-knowledge/implementation-core.md) 的相关章节；必须实现契约定义的目标结构和静态工作量，不能以等量小粒度循环替代批量搬运或整段 Vector，也不能以 Queue 类型或槽数替代真实流水。编辑前对策略将新增或改变的每个 API、类型、字段和 event 符号，在 input 的 `sdk_include_roots` 中定点检索声明；旧控制器输入尚无该字段时，只在已激活环境的 `$ASCEND_HOME_PATH/x86_64-linux/asc/include` 与 `asc/impl` 中定点检索。核验作用域、参数顺序、字段类型、dtype、count/mask/stride 单位和架构条件；找不到精确声明时不得凭记忆实施该调用形式。
 3. 在编辑前闭合同一套任务、tile、容量、地址、dtype、tail、同步和 ABI：逐个片上对象列出容量与生命周期；对每条 Vector 指令的每个操作数验证 `Buffer基址 + subview offset*sizeof(dtype)` 的实际地址对齐，禁止只验证 Buffer 基址；逐个新增/改变 API 核验 header 中的 dtype、参数、count/mask/stride 单位。随后一次完成全部 changes；只修改 child 的 `op_host/`、`op_kernel/`。

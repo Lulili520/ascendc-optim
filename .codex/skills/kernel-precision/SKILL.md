@@ -5,6 +5,8 @@ description: 编译、部署并验证单个 AscendC KernelBench 910B 算子与 P
 
 # Kernel Precision
 
+`CANNBenchLocal` 由 `./cannbench.sh` 调度本入口，走 [Direct Launch 验证](scripts/direct_launch.py)。使用指定公开用例及同源 Golden，临时恢复 `op_plugin/` 和 `op_kernel/`，编译后按工作版本绝对路径加载动态库。保留精度输入供性能阶段复用。此分支无需 OPP 安装和 CppExtension。设备锁、先自定义后 Golden、FP32 误差门禁和源码指纹仍适用。
+
 只验证一个工作版本；reference 和 `CppExtension` 是只读依赖：
 
 ```bash

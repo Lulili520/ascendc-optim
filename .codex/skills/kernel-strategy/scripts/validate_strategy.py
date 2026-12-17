@@ -157,6 +157,8 @@ def validate(strategy_path: Path, project: Path) -> None:
             raise RuntimeError(f"target 必须使用 相对文件::symbol：{target}")
         relative, symbol = target.split("::", 1)
         path = (project / relative).resolve()
+        if (project / "cannbench.json").is_file() and not path.is_relative_to(project.resolve() / "op_kernel"):
+            raise RuntimeError(f"Direct Launch 插件只读，target 必须位于 op_kernel：{target}")
         if (not relative.startswith(("op_host/", "op_kernel/"))
                 or not path.is_relative_to(project.resolve()) or not path.is_file()):
             raise RuntimeError(f"target 文件不存在或越界：{target}")

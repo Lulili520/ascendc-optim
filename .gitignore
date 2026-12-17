@@ -2,3 +2,6 @@
 /kernel_workspace/
 __pycache__/
 *.py[cod]
+
+# Local CANNBench credentials
+/configure.sh

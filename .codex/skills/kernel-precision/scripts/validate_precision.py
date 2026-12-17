@@ -21,7 +21,7 @@ from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(WORKSPACE / ".codex"))
-from suite_config import SUITES, load_suite_manifest, suite_paths
+from suite_config import LOCAL_SUITE, SUITES, load_suite_manifest, suite_paths
 
 SUITE = "KernelBench910B"
 PROJECT_ROOT, _, REFERENCES = suite_paths(WORKSPACE, SUITE)
@@ -770,7 +770,7 @@ def precision(name: str, project_dir: str | None = None) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operator", nargs="?", help="manifest 中的算子工程名")
-    parser.add_argument("--suite", choices=sorted(SUITES), default="KernelBench910B")
+    parser.add_argument("--suite", choices=sorted([*SUITES, LOCAL_SUITE]), default="KernelBench910B")
     parser.add_argument(
         "--project-dir", help="覆盖 manifest 中的工程目录，用于验证工作区版本"
     )
@@ -783,6 +783,12 @@ def main() -> None:
     parser.add_argument("--internal-run", metavar="OPERATOR", help=argparse.SUPPRESS)
     args = parser.parse_args()
     configure_suite(args.suite)
+    if SUITE == LOCAL_SUITE:
+        if not args.project_dir or not args.operator or args.skip_build or args.internal_run:
+            parser.error("CANNBenchLocal 需要算子和 --project-dir，由 cannbench.sh 调用")
+        from direct_launch import validate
+        validate(args.operator, Path(args.project_dir).resolve())
+        return
 
     if args.internal_run:
         precision(args.internal_run, args.project_dir)

@@ -1,9 +1,19 @@
 ---
 name: kernel-performance
-description: 测量单个 AscendC KernelBench 910B 工作版本的正式 Task Duration。要求当前源码精度 PASS；在 msprof 外预热同一自定义算子一次，再用一次 PipeUtilization 采集 Task Duration，并相对历史最佳执行 5% 收益门禁。不采其他 metrics、逐核 cycle 或瓶颈信息。
+description: 按套件采集精度通过后的设备时延。CANNBenchLocal 复用官方 OpRunner 和 PerfEvaluator，其余 910B 套件使用单次 msprof Task Duration，收益门槛均为严格超过 5%。
 ---
 
-# Kernel Task Duration
+# Kernel Performance
+
+## CANNBenchLocal
+
+`./cannbench.sh` 调度本入口的[官方采集适配器](scripts/cannbench_profile.py)。要求精度命令成功标记、用例、设备、源码指纹和编译产物一致。持有全局验证锁，使用精度阶段的 Direct Launch 动态库与固定输入。性能阶段不运行 Golden。
+
+使用 v2.1.1 的 `OpRunner.run_ai_op` 和 `PerfEvaluator`，开启输入恢复、升频和清缓存。先试跑 1 次、预热 3 次，再独立采集 5 次。对每次调用的全部 `kernel_details.csv` 行累加 `Duration(us)`，取 5 次总耗时的中位数并保留两位小数。只用官方返回的 `elapsed_us` 作门禁，禁止通过名称过滤 Kernel、累加逐 Kernel 中位数或回退到单次计时。
+
+保存 `performance/samples/{0..4}/` 下原始 `kernel_details.csv`、`api_statistic.csv` 和 `performance/msprof.log`。采样不完整或完整性检查失败即停止。仅在所有验证通过后写 `performance/latency.json`，与相同协议下的历史最佳时延比较，严格下降超过 5% 才接受。
+
+## 原有 910B 套件
 
 ```bash
 source /data/lu/activate_evokernel.sh

@@ -1,8 +1,16 @@
 # AscendC 910B Agent 自动化算子优化规范
 
-控制器管理算子版本、调度 Agent 并串行执行设备验证。规划 Agent 从完整源码推导一份策略，实施 Agent 在独立子版本中落地。以精度和 Task Duration 判断是否接受新版本。
+控制器管理算子版本、调度 Agent 并串行执行设备验证。规划 Agent 从完整源码推导一份策略，实施 Agent 在独立子版本中落地。以精度和对应套件的设备时延判断是否接受新版本。
 
 ## 边界与版本
+
+### CANNBenchLocal
+
+- 本地 Direct Launch 套件通过 `./cannbench.sh` 进入同一控制器，复用下文的策略、实施、重规划、唯一设备验证槽和严格超过 5% 的时延门禁。它不请求远端评测，不读取账号配置。原始社区源码和官方用例、Golden 均只读。
+- 工作版本位于 `kernel_workspace/CANNBenchLocal/<设备与环境>/case_<编号>/<算子>_<版本>`。工作副本中的 `op_host/` 是只读的 `op_plugin/`，仅可在 child 的 `op_kernel/` 实施。构建时恢复 Direct Launch 目录，独立加载该版本的动态库。禁止修改测试契约或针对公开用例硬编码。
+- 规划读取 input.cannbench 中的全部公开形状、类型和属性，在指定单例上核算工作量。精度和性能只测指定用例，使用一致的输入。硬件容量来自当前主机探测。不同主机、设备、软件环境、用例的结果不能混用。详见[本地运行说明](docs/cannbench_local.md)。
+
+### 原有 910B 套件
 
 - 原始工程 `kernel/<KernelBench910B|Attention910B|MHC910B>/<OperatorName>` 和 PyTorch reference 禁止修改；原始工程不按 level 分目录。
 - 工作版本为 `kernel_workspace/<Suite>/<OperatorName>_<version>`。普通优化只修改其 `op_host/`、`op_kernel/`，复用 `CppExtension`。三个 suite 的队列、队列锁、版本和归档彼此隔离，精度与性能共享唯一设备验证槽。
@@ -58,7 +66,15 @@ python .codex/skills/kernel-precision/scripts/validate_precision.py \
 
 ## 时延
 
-必须使用 `kernel-performance` skill：
+必须使用 `kernel-performance` skill，所有套件的精度和性能采集共用唯一设备验证槽。
+
+### CANNBenchLocal
+
+- 由 `./cannbench.sh` 启动。精度 PASS 后复用当前版本动态库与原始输入，通过官方 `OpRunner` 和 `PerfEvaluator` 恢复输入、升频、清缓存。试跑 1 次、预热 3 次，随后独立采集 5 次。性能阶段不运行 Golden。
+- 使用官方的 `elapsed_us`，每次调用的所有 Kernel 时延先求和，5 次总耗时再取中位数。保留两位小数。原始记录保存至 `performance/samples/{0..4}/`，日志保存至 `performance/msprof.log`，结果写入 `performance/latency.json`。采样失败不得降级到单次测量。
+- 只比较同一设备、用例和计时协议下的有效结果。相对此前最低时延严格下降超过 5% 才接受。原 msprof 结果保留在旧工作区。
+
+### 原有 910B 套件
 
 ```bash
 python .codex/skills/kernel-performance/scripts/collect_performance.py \
@@ -77,7 +93,7 @@ python .codex/skills/kernel-performance/scripts/collect_performance.py \
 每个算子使用独立上下文，planning 与 implementation 分开 thread，算子之间不共享上下文。控制器最多并发推进4个算子，但 precision 与 performance 共用一个设备验证槽；其余槽位可继续运行 planning 或 implementation：
 
 ```text
-baseline 精度/时延 -> 源码策略 -> child 实施 -> 精度 -> Task Duration
+baseline 精度/时延 -> 源码策略 -> child 实施 -> 精度 -> 设备时延
                          ^                         |
                          +---- 收益通过后继续 ----+
 ```
