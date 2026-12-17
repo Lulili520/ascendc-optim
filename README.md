@@ -13,7 +13,7 @@
 
 第一条只编译和测量基线，无需 Codex CLI。第二条复用有效基线，启动现有 Agent 控制器。省略 `--case` 默认用例 1。两条命令都不访问 CANNBench 评测服务。详见[本地运行说明](docs/cannbench_local.md)。
 
-本地时延使用 CANNBench v2.1.1 的 `OpRunner` 和 `PerfEvaluator`。试跑 1 次、预热 3 次、正式采集 5 次。每次调用包含的所有 Kernel 时延先求和，再取 5 次总耗时的中位数。旧计时结果保留在原工作区，升级后首次运行重新建立基线。
+本地时延使用 CANNBench v2.1.1 的 `OpRunner` 和 `PerfEvaluator`。试跑 1 次、预热 3 次、正式采集 5 次。每次调用包含的所有 Kernel 时延先求和，再取 5 次总耗时的中位数。
 
 ## 优化流程
 
@@ -101,7 +101,7 @@ kernel_workspace/<Suite>/
     └── performance/              latency.json、原始 CSV 和 msprof 日志
 ```
 
-可通过 `performance/latency.json` 中的 `accepted`、`task_duration_us` 和 `improvement_percent` 了解每轮结果。[历史性能汇总](docs/operator_optimization_summary.md) 收录 83 个算子，其中 KernelBench 45 个、Attention 29 个、MHC 9 个。表中按已验证最低时延展示结果，继续迭代时使用已接受版本。详细契约见 [AGENTS.md](AGENTS.md)。
+在 `performance/latency.json` 中查看本轮是否接受子版本（`accepted`）和时延降幅（`improvement_percent`）。CANNBenchLocal 的时延字段为 `elapsed_us`，910B 套件为 `task_duration_us`，单位均为微秒。
 
 ## 测试
 
