@@ -209,6 +209,27 @@ class LocalGateTest(unittest.TestCase):
             self.assertEqual(build.call_count, 1)
             self.assertFalse((utils / "cann_bench_utils/_C.so").exists())
 
+    def test_evaluator_import_sees_native_helper_before_source_namespace(self):
+        src = self.root / "src"
+        utils = src / "cann_bench_utils"
+        utils.mkdir(parents=True)
+        runtime = {"device": 0, "timing": local.TIMING, "utils_sha256": local.tree_hash(utils)}
+        package = self.root / "native" / local.digest(runtime) / "cann_bench_utils"
+        package.mkdir(parents=True)
+        (package / "__init__.py").write_text("cann_bench_clone = object()")
+        (src / "kernel_eval").mkdir()
+        (src / "kernel_eval/__init__.py").write_text("")
+        # Like kernel_eval.input_pool, the evaluator binds this name on first import.
+        (src / "kernel_eval/config.py").write_text(
+            "from cann_bench_utils import cann_bench_clone\nraise RuntimeError('helper loaded')\n")
+        with (patch.multiple(local, BASE=self.root, BENCH=self.root, UTILS=utils),
+              patch.object(sys, "path", sys.path.copy()), patch.dict(os.environ),
+              patch.dict(sys.modules, {"torch": SimpleNamespace(), "torch_npu": SimpleNamespace()})):
+            for key in ("kernel_eval", "kernel_eval.config", "cann_bench_utils"):
+                sys.modules.pop(key, None)
+            with self.assertRaisesRegex(RuntimeError, "helper loaded"):
+                profile.run_official(self.root, {"runtime": runtime}, 0, self.root, None)
+
     def test_other_operator_history_survives_switching_queues(self):
         first = local.local_queue(self.q, ["Exp"])
         first["items"][0]["replan_history"] = ["failure"]

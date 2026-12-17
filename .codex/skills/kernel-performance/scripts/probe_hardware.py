@@ -80,7 +80,8 @@ def platform_values(cann: Path) -> dict:
 
 def platform_config(cann: Path, chip_name: str, values: dict) -> dict:
     soc = chip_name.replace(" ", "")
-    candidates = list(cann.glob(f"*-linux/data/platform_config/{soc}.ini"))
+    # CANN on ARM also exposes a symlink arm64-linux -> aarch64-linux.
+    candidates = sorted({path.resolve() for path in cann.glob(f"*-linux/data/platform_config/{soc}.ini")})
     if len(candidates) != 1:
         raise RuntimeError(f"无法唯一定位当前 SoC 配置 {soc}.ini：{candidates}")
     parser = configparser.ConfigParser(strict=False)

@@ -37,7 +37,8 @@ def prepare_utils(runtime, log):
             package.parent.rename(target)
     sys.path.insert(0, str(target))
     import cann_bench_utils
-    if Path(cann_bench_utils.__file__).resolve().parent != target.resolve() / "cann_bench_utils":
+    origin = getattr(cann_bench_utils, "__file__", None)
+    if not origin or Path(origin).resolve().parent != target.resolve() / "cann_bench_utils":
         raise RuntimeError("cann_bench_utils 未加载当前硬件对应的构建产物")
 
 
@@ -49,6 +50,9 @@ def run_official(project, item, device, directory, log):
     os.environ["ASCEND_LAUNCH_MODE"] = "ACL"
     import torch
     import torch_npu  # noqa: F401
+    # input_pool imports cann_bench_clone at module load. Resolve the built
+    # package before the sibling src/cann_bench_utils namespace is visible.
+    prepare_utils(runtime, log)
     sys.path.insert(0, str(local.BENCH / "src"))
     from kernel_eval.config import Config
     from kernel_eval.eval.op_runner import OpRunner
@@ -58,7 +62,6 @@ def run_official(project, item, device, directory, log):
     manager = DeviceManager(DeviceConfig(type="npu", device_id=device))
     if manager.get_device_name().replace(" ", "") != runtime["soc"]:
         raise RuntimeError("性能采集设备与精度验证设备不匹配")
-    prepare_utils(runtime, log)
     torch.ops.load_library(str(project / "precision/_C.abi3.so"))
     custom = getattr(torch.ops.cann_bench, item["function"])
     args = torch.load(project / "precision/inputs.pt", map_location="cpu", weights_only=True)

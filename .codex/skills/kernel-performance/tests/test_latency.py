@@ -7,10 +7,29 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import collect_performance as perf
+import probe_hardware
 from collect_performance import msprof_command, parse_task_duration, preserve_pipe_utilization_csv
 
 
 class LatencyTest(unittest.TestCase):
+    def test_arm_config_alias_is_one_file_but_distinct_configs_are_ambiguous(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = Path("data/platform_config/Ascend910B2.ini")
+            native = root / "aarch64-linux" / config
+            native.parent.mkdir(parents=True)
+            native.write_text("[SoCInfo]\nai_core_cnt=24\nvector_core_cnt=48\n"
+                              "[AICoreSpec]\ncube_freq=1800\n[AICoreMemoryRates]\nddr_rate=32\n")
+            (root / "arm64-linux").symlink_to("aarch64-linux", target_is_directory=True)
+            values = {"aic_core_count": 24, "aiv_core_count": 48, "hbm_bytes_per_cycle_per_core": 32}
+            result = probe_hardware.platform_config(root, "Ascend 910B2", values)
+            self.assertEqual(result["cube_frequency_mhz"], 1800)
+            other = root / "other-linux" / config
+            other.parent.mkdir(parents=True)
+            other.write_text(native.read_text())
+            with self.assertRaisesRegex(RuntimeError, "无法唯一定位"):
+                probe_hardware.platform_config(root, "Ascend 910B2", values)
+
     def test_child_without_comparable_latency_is_not_a_baseline(self):
         with tempfile.TemporaryDirectory() as directory:
             self.assertIsNone(perf.best_prior(Path(directory) / "Op_0"))
