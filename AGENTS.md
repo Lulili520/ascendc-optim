@@ -6,7 +6,7 @@
 
 ### CANNBenchLocal
 
-- 本地 Direct Launch 套件通过 `./cannbench.sh` 进入同一控制器，复用下文的策略、实施、重规划、唯一设备验证槽和严格超过 5% 的时延门禁。它不请求远端评测，不读取账号配置。原始社区源码和官方用例、Golden 均只读。
+- 本地 Direct Launch 套件通过 `./cannbench.sh` 进入同一控制器，复用下文的策略、实施、重规划、唯一设备验证槽和时延判定规则。它不请求远端评测，不读取账号配置。原始社区源码和官方用例、Golden 均只读。
 - 工作版本位于 `kernel_workspace/CANNBenchLocal/<设备与环境>/case_<编号>/<算子>_<版本>`。工作副本中的 `op_host/` 是只读的 `op_plugin/`，仅可在 child 的 `op_kernel/` 实施。构建时恢复 Direct Launch 目录，独立加载该版本的动态库。禁止修改测试契约或针对公开用例硬编码。
 - 规划读取 input.cannbench 中的全部公开形状、类型和属性，在指定单例上核算工作量。精度和性能只测指定用例，使用一致的输入。硬件容量来自当前主机探测。不同主机、设备、软件环境、用例的结果不能混用。详见[本地运行说明](docs/cannbench_local.md)。
 
@@ -72,7 +72,7 @@ python .codex/skills/kernel-precision/scripts/validate_precision.py \
 
 - 由 `./cannbench.sh` 启动。精度 PASS 后复用当前版本动态库与原始输入，通过官方 `OpRunner` 和 `PerfEvaluator` 恢复输入、升频、清缓存。试跑 1 次、预热 3 次，随后独立采集 5 次。性能阶段不运行 Golden。
 - 使用官方的 `elapsed_us`，每次调用的所有 Kernel 时延先求和，5 次总耗时再取中位数。保留两位小数。原始记录保存至 `performance/samples/{0..4}/`，日志保存至 `performance/msprof.log`，结果写入 `performance/latency.json`。采样失败不得降级到单次测量。
-- 只比较同一设备、用例和计时协议下的有效结果。相对此前最低时延严格下降超过 5% 才接受。原 msprof 结果保留在旧工作区。
+- 只比较同一设备、用例和计时协议下的有效结果。`elapsed_us` 低于此前最低值就接受该版本并继续优化。持平或变慢时保留此前最佳版本并停止该算子。原 msprof 结果保留在旧工作区。
 
 ### 原有 910B 套件
 
@@ -86,7 +86,7 @@ python .codex/skills/kernel-performance/scripts/collect_performance.py \
 - 启动一个 `msprof`，显式使用 `--export=on`，只采一次 `PipeUtilization`，latency 只取 `Task Duration(us)`。
 - 原始证据保存为 `performance/op_summary_PipeUtilization.csv`，结果写入 `performance/latency.json`；不采其他指标、逐核 cycle 或性能瓶颈。
 - 无论成功或失败都保留 `performance/msprof.log`，CSV 缺失时不得只记录泛化错误。
-- child 必须相对此前所有有效版本的最低 Task Duration 严格下降超过 5%；否则保留历史最佳并停止该算子。
+- child 的 Task Duration 低于此前所有有效版本的最低值就接受该版本并继续优化。持平或变慢时保留历史最佳并停止该算子。
 
 ## 循环与队列
 
@@ -98,7 +98,7 @@ baseline 精度/时延 -> 源码策略 -> child 实施 -> 精度 -> 设备时延
                          +---- 收益通过后继续 ----+
 ```
 
-child 编译修复用尽或精度失败时，归档失败 child，把直接错误证据反馈给父版本重新完整规划。同一算子最多进行 3 次跨 child replan，达到上限时置 `implementation_blocked`，禁止清空历史后无限重试。遇到 `strategy=null`、收益不超过 5% 或原始 `_0` 硬失败即停止。接受 `_4` 后直接结束，不再规划或创建 `_5`。批量失败记录阶段后继续下一算子。
+child 编译修复用尽或精度失败时，归档失败 child，把直接错误证据反馈给父版本重新完整规划。同一算子最多进行 3 次跨 child replan，达到上限时置 `implementation_blocked`，禁止清空历史后无限重试。遇到 `strategy=null`、时延持平或变慢、原始 `_0` 硬失败即停止。接受 `_4` 后直接结束，不再规划或创建 `_5`。批量失败记录阶段后继续下一算子。
 
 ## 工作版本与优化结果
 

@@ -22,13 +22,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / ".codex"))
-from suite_config import LOCAL_SUITE, SUITES, load_suite_manifest, suite_paths
+from suite_config import LOCAL_SUITE, MIN_IMPROVEMENT_PERCENT, SUITES, load_suite_manifest, suite_paths
 
 SUITE = "KernelBench910B"
 PROJECT_ROOT, _, REFERENCES = suite_paths(ROOT, SUITE)
 ACTIVATE = Path("/data/lu/activate_evokernel.sh")
 VENDORS = Path("/usr/local/Ascend/cann-9.0.0/opp/vendors")
-MIN_IMPROVEMENT_PERCENT = 5.0
 
 
 def quote(value: Path | str) -> str:
@@ -109,6 +108,8 @@ def best_prior(project: Path) -> tuple[int, float] | None:
             if value is None or load_json(other / "cannbench.json") != current:
                 raise RuntimeError(f"_{index} 缺少同一设备及用例的有效时延，不能判定收益")
     valid = [(index, value) for index, value in values if value is not None]
+    if version > 0 and not valid:
+        raise RuntimeError("缺少有效的历史时延，不能判定子版本收益")
     return min(valid, key=lambda item: item[1]) if valid else None
 
 
@@ -285,10 +286,8 @@ def collect(name: str, device: int, keep_intermediates: bool, project_dir: str |
             raise RuntimeError("采集期间源码或精度证据发生变化")
         prior = best_prior(project)
         improvement = None if prior is None else (prior[1] - duration) / prior[1] * 100.0
-        accepted = prior is None or improvement > MIN_IMPROVEMENT_PERCENT
-        if SUITE == LOCAL_SUITE and prior:
-            # Official elapsed_us has two decimals. An exact 5% tie must fail.
-            accepted = round(duration * 100) * 100 < round(prior[1] * 100) * (100 - MIN_IMPROVEMENT_PERCENT)
+        # Compare the measured values directly. The percentage is for reporting only.
+        accepted = prior is None or duration < prior[1]
         report = {
             "operator": name,
             **timing,

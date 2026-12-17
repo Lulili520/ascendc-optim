@@ -20,7 +20,7 @@ class QueueContractTest(unittest.TestCase):
         self.assertEqual(QUEUE.MAX_AGENT_ATTEMPTS, 3)
         self.assertEqual(QUEUE.MAX_IMPLEMENTATION_FIXES, 1)
         self.assertEqual(QUEUE.MAX_REPLANS, 3)
-        self.assertEqual(QUEUE.MIN_IMPROVEMENT, 5.0)
+        self.assertEqual(QUEUE.MIN_IMPROVEMENT, 0.0)
 
     def test_precision_and_performance_share_one_device_validation_slot(self):
         source = (ROOT / ".codex/run_kernelbench_optimization.py").read_text()

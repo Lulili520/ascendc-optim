@@ -13,6 +13,8 @@ SUITES = {
     "MHC910B": "MHC",
 }
 LOCAL_SUITE = "CANNBenchLocal"
+# Both queue and timing reports describe the strict lower-latency rule.
+MIN_IMPROVEMENT_PERCENT = 0.0
 
 
 def normalize(value: str) -> str:

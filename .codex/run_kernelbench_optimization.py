@@ -25,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / ".codex"))
 from suite_config import LOCAL_SUITE, SUITES, load_suite_manifest, suite_paths
+from suite_config import MIN_IMPROVEMENT_PERCENT as MIN_IMPROVEMENT
 
 
 def consume_suite_argument() -> str:
@@ -75,7 +76,6 @@ MAX_AGENT_TRANSPORT_RETRIES = 8
 MAX_IMPLEMENTATION_REPAIRS = 3
 MAX_COMMAND_ATTEMPTS = 2
 MAX_REPLANS = 3
-MIN_IMPROVEMENT = 5.0
 SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp"}
 TERMINAL = {
     "completed_max_rounds", "stopped_no_strategy", "stopped_no_improvement",
@@ -153,6 +153,7 @@ def load_json(path: Path) -> dict | None:
 
 
 def save(queue: dict) -> None:
+    queue["min_improvement_percent"] = MIN_IMPROVEMENT
     temporary = QUEUE.with_suffix(".json.tmp")
     temporary.write_text(json.dumps(queue, ensure_ascii=False, indent=2) + "\n")
     os.replace(temporary, QUEUE)
@@ -1080,8 +1081,7 @@ def initialize_one(operator: str) -> None:
     item = {"position": 1, "operator": operator, "state": "pending", "stage_attempts": {}}
     save({"generated_at": now(), "mode": "single_operator_validation",
           "archive": str(archive), "max_rounds": MAX_ROUNDS,
-          "concurrency": 1, "min_improvement_percent": MIN_IMPROVEMENT,
-          "items": [item]})
+          "concurrency": 1, "items": [item]})
     LOG.write_text("timestamp\tposition\toperator\tstage\treturncode\n")
     print(f"initialized=1 operator={operator} queue={QUEUE} archive={archive}")
 
@@ -1116,8 +1116,7 @@ def initialize_selected(raw: str) -> None:
              for index, operator in enumerate(operators, 1)]
     save({"generated_at": now(), "mode": "selected_source_strategy_four_rounds",
           "archive": str(archive), "old_versions_archived": True, "max_rounds": MAX_ROUNDS,
-          "concurrency": MAX_CONCURRENCY, "min_improvement_percent": MIN_IMPROVEMENT,
-          "items": items})
+          "concurrency": MAX_CONCURRENCY, "items": items})
     LOG.write_text("timestamp\tposition\toperator\tstage\treturncode\n")
     print(f"initialized={len(items)} queue={QUEUE} archive={archive}")
 
@@ -1163,7 +1162,7 @@ def reopen_selected(raw: str) -> None:
     save({"generated_at": now(), "mode": "reopen_latest_best_source_strategy",
           "archive": str(archive), "preserve_existing_versions": True,
           "max_rounds": MAX_ROUNDS, "concurrency": MAX_CONCURRENCY,
-          "min_improvement_percent": MIN_IMPROVEMENT, "items": items})
+          "items": items})
     LOG.write_text("timestamp\tposition\toperator\tstage\treturncode\n")
     print(f"reopened={len(items)} queue={QUEUE} archive={archive}")
 
@@ -1185,8 +1184,7 @@ def initialize() -> None:
                 shutil.move(str(path), str(target / f"{base.name}_{folder}"))
     save({"generated_at": now(), "mode": "source_strategy_serial_four_rounds",
           "archive": str(archive), "max_rounds": MAX_ROUNDS,
-          "concurrency": MAX_CONCURRENCY,
-          "min_improvement_percent": MIN_IMPROVEMENT, "items": queue_items()})
+          "concurrency": MAX_CONCURRENCY, "items": queue_items()})
     LOG.write_text("timestamp\tposition\toperator\tstage\treturncode\n")
     print(f"initialized={len(queue_items())} queue={QUEUE} archive={archive}")
 
@@ -1194,8 +1192,7 @@ def initialize() -> None:
 def rebuild() -> None:
     save({"generated_at": now(), "mode": "source_strategy_serial_four_rounds",
           "preserve_existing_versions": True, "max_rounds": MAX_ROUNDS,
-          "concurrency": MAX_CONCURRENCY,
-          "min_improvement_percent": MIN_IMPROVEMENT, "items": queue_items()})
+          "concurrency": MAX_CONCURRENCY, "items": queue_items()})
     LOG.write_text("timestamp\tposition\toperator\tstage\treturncode\n")
     print(f"rebuilt={len(queue_items())} queue={QUEUE}")
 

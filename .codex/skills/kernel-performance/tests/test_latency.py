@@ -3,12 +3,39 @@ import tempfile
 import unittest
 from pathlib import Path
 import sys
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import collect_performance as perf
 from collect_performance import msprof_command, parse_task_duration, preserve_pipe_utilization_csv
 
 
 class LatencyTest(unittest.TestCase):
+    def test_child_without_comparable_latency_is_not_a_baseline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.assertIsNone(perf.best_prior(Path(directory) / "Op_0"))
+            with self.assertRaisesRegex(RuntimeError, "缺少有效的历史时延"):
+                perf.best_prior(Path(directory) / "Op_1")
+
+    def test_task_duration_accepts_any_decrease_at_csv_precision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            child = root / "Op_1"
+            child.mkdir()
+            source = root / "op_summary.csv"
+            with (patch.object(perf, "resolve_operator", return_value=({}, child)),
+                  patch.object(perf, "require_precision", return_value="fingerprint"),
+                  patch.object(perf, "best_prior", return_value=(0, 10.0)),
+                  patch.object(perf, "shell_prefix", return_value=""),
+                  patch.object(perf, "run"), patch.object(perf, "latest", return_value=source)):
+                for duration, expected in [(9.999, True), (10, False), (10.001, False)]:
+                    with self.subTest(duration=duration):
+                        source.write_text(f"Op Name,Task Type,Task Duration(us)\nOp,AI_CORE,{duration}\n")
+                        report = perf.load_json(perf.collect("Op", 0, False, str(child)))
+                        self.assertEqual(report["task_duration_us"], duration)
+                        self.assertEqual(report["accepted"], expected)
+                        self.assertEqual(report["threshold_percent"], 0.0)
+
     def test_msprof_command_exports_csv(self):
         command = msprof_command(Path("/tmp/profile"), "python runner.py")
         self.assertIn("--export=on", command)

@@ -102,15 +102,37 @@ class LocalGateTest(unittest.TestCase):
     def test_timing_strict_gate_and_invalidation(self):
         base, child = self.project(), self.project(1)
         self.assertTrue(self.measure(base, 10)["accepted"])
-        self.assertFalse(self.measure(child, 9.5)["accepted"])
-        self.assertTrue(self.measure(child, 9.4)["accepted"])
-        self.assertEqual(self.q.latency(child), 9.4)
-        self.assertEqual(self.q.latency_report(child)["elapsed_us"], 9.4)
+        self.assertTrue(self.measure(child, 9.50)["accepted"])
+        report = self.measure(child, 9.99)
+        self.assertTrue(report["accepted"])
+        self.assertEqual(report["threshold_percent"], 0.0)
+        self.assertAlmostEqual(report["improvement_percent"], 0.1)
+        self.assertEqual(self.q.latency(child), 9.99)
+        self.assertEqual(self.q.next_action("Exp"), {
+            "kind": "agent", "stage": "planning", "version": 1, "project": child})
         self.assertEqual(len(list((child / "performance/samples").glob("*/kernel_details.csv"))), 5)
         (child / "op_kernel/k.cpp").write_text("changed")
         self.assertIsNone(self.q.latency(child))
         with self.assertRaisesRegex(RuntimeError, "源码已变化"):
             perf.require_precision(child)
+
+    def test_continue_from_each_faster_version_and_stop_on_tie_or_regression(self):
+        self.measure(self.project(), 10)
+        self.measure(self.project(1), 9.90)
+        child = self.project(2)
+        for duration in (9.90, 9.91):
+            with self.subTest(duration=duration):
+                report = self.measure(child, duration)
+                self.assertFalse(report["accepted"])
+                self.assertEqual(report["best_version"], 1)
+                self.assertEqual(report["best_elapsed_us"], 9.90)
+                with (patch.object(self.q, "strategy_ok", return_value=True),
+                      patch.object(self.q, "implementation_ok", return_value=True)):
+                    self.assertEqual(self.q.next_action("Exp")["state"], "stopped_no_improvement")
+                self.assertTrue(self.q.accepted(self.root / "Exp_1"))
+        self.assertTrue(self.measure(child, 9.89)["accepted"])
+        self.assertEqual(self.q.next_action("Exp"), {
+            "kind": "agent", "stage": "planning", "version": 2, "project": child})
 
     def test_case_or_device_change_cannot_be_accepted_as_a_new_baseline(self):
         base = self.project()
@@ -191,6 +213,7 @@ class LocalGateTest(unittest.TestCase):
         first = local.local_queue(self.q, ["Exp"])
         first["items"][0]["replan_history"] = ["failure"]
         self.q.save(first)
+        self.assertEqual(local.read(self.q.QUEUE)["min_improvement_percent"], 0.0)
         self.q.save(local.local_queue(self.q, ["SwiGlu"]))
         self.assertEqual(local.local_queue(self.q, ["Exp"])["items"][0]["replan_history"], ["failure"])
 
