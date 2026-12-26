@@ -1,0 +1,4 @@
+interface:
+  display_name: "CANNBench 实施"
+  short_description: "在 CANNBench 子版本实施冻结策略并记录目标变更"
+  default_prompt: "使用 $kernel-implementation 实施当前冻结策略并核对 SDK 声明和实施记录。"

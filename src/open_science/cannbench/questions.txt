@@ -1,0 +1,60 @@
+逐元素|Exp|逐项核算升降精度、仿射变换、Exp 和尾块。检查双缓冲是否有可证明的流水收益。
+激活与门控|SwiGlu|识别两半输入的配对关系，核算门控中间量是否需要写回 GM。
+位置编码|ApplyRotaryPosEmb|核对旋转配对维度、广播规则和 sin/cos 表的片上复用范围。
+归约|ArgMax|检查分块最大值与全局索引是否同步合并，覆盖同值首索引和跨块尾部。
+归约|CrossEntropyLoss|检查最大值、指数和与标签读取的依赖，核算多遍读取与稳定性。
+前缀扫描|Cummin|核对跨 tile 最小值和索引传递，区分末轴与非末轴访问。
+量化|DynamicQuant|核对每组统计、缩放和量化输出的数据依赖，评估整组驻留条件。
+索引与重排|Gather|区分连续片段与离散索引，核算每条有效输出的 GM 搬运事务及越界约束。
+整数计算|Gcd|检查有符号最小值和零，区分数据相关的迭代代价及广播读取。
+采样与窗口|GridSampler3D|核算邻点读取和边界路径，区分坐标变换与访存开销。
+采样与窗口|ImageResizeNormalize|检查插值邻点、通道变换与归一化是否可共享输入块。
+归一化|RmsNorm|按行长度核算平方和累积、重读和权重驻留，检查 epsilon 及舍入顺序。
+索引与重排|Scatter|恢复重复索引的写入语义与核间冲突规则，再核算写回事务。
+归一化|Softmax|对比末轴与非末轴，核算 max、sum、归一化各阶段读取次数与稳定性。
+归约|UnsortedSegmentSum|检查同一 segment 的写入冲突、空段初始化与跨核合并代价。
+融合与量化|AddRmsNormDynamicQuant|核算残差、归约统计与量化中间量的生命周期，并检查多输出依赖。
+聚合|AggregateHidden|明确聚合维度、广播和隐藏向量复用，检查每个输出的归属。
+聚合|AggregateHiddenGrad|恢复梯度归并的冲突与累加顺序，检查共享输入能否复用。
+稀疏聚合|CategoricalEmbeddingBag|区分表查询与分组归约，核算不定长分组带来的负载差异。
+卷积|Conv2D|恢复卷积映射和有效 MNK，核算重叠窗口、边界及权重重载。
+卷积|Conv3DBackpropFilter|检查权重梯度跨块归并、空间展开与中间结果写回。
+卷积|DepthwiseConv2D|按通道和空间块恢复所有权，核算邻接窗口的数据重复读取。
+融合与量化|DequantSwigluQuant|跟踪反量化、门控和再量化的 dtype 与中间写回。
+采样与窗口|Dilation2D|核查窗口边界、膨胀步长、邻接复用及每个输出的归约代价。
+稀疏聚合|EmbeddingHashTableLookupOrInsert|区分查找与插入路径，核查重复键、并发冲突与状态一致性。
+融合与门控|EngramGateFusion|恢复各输入、门控和输出的依赖图，核算共享中间量与广播读取。
+矩阵乘|GroupedMatmul|按组恢复 MNK、空组与尾块，计算 A/B 聚合重载和最长任务。
+缓存更新|KvCacheAppend|检查新增 token 的物理位置与并发写入，核算连续写与地址计算。
+融合与归约|MhcPostGrad|按梯度输出恢复归并维度，核算中间张量重读和归约精度。
+迭代归一化|MhcSinkhorn|恢复行列归一化迭代依赖，检查跨轮驻留和收敛精度。
+路由与选择|MoeGatingTopKSoftmax|核对选择与归一化的数学顺序、并列值规则及路由写回。
+路由与选择|MoeReRouting|核查专家分组、路由置换和偏斜分布，统计写入事务。
+排序与选择|NMS|分析排序、相交判定及抑制顺序，核查候选压缩的一致性。
+矩阵乘|Q4_0DequantMatmul|核对低比特块格式与缩放因子，恢复解包与矩阵乘的数据流。
+矩阵乘|QuantMatmul|恢复量化累加、偏置与缩放契约，核算分块重载和输出转换。
+采样与窗口|ROIAlign|比较不同 ROI 的采样工作量，核查边界、插值和聚合路径。
+缓存更新|ScatterBlockUpdate|核查块索引冲突、写入对齐和尾块，核算每个更新块的事务数。
+索引与重排|StridedSlice|按步长识别最大连续区间，检查切片端点与反向访问。
+排序与选择|TopK|核算局部候选与跨块合并规模，验证值与索引配对及并列规则。
+索引与重排|Transpose|从置换恢复连续子块，核算读写事务、UB 重排和尾块。
+排序与选择|Unique|检查去重顺序、计数及反向索引映射，核算跨块合并代价。
+注意力|AttentionResidual|先恢复残差与注意力的真实依赖，再检查共享读取与输出驻留。
+量化|DynamicMxQuant|核对分组边界、共享指数及异常值处理，核算统计与量化传递开销。
+卷积|FftConv|区分变换、频域乘法与逆变换阶段，核查补零、布局和中间量。
+注意力|FlashAttentionScoreGradEnhance|检查梯度所有权、掩码及分块归并，核算重算与工作区写回。
+卷积|FusedCausalConv1d|核查因果边界、历史状态更新和相邻窗口复用。
+注意力|GQA|按查询头与 KV 头分组核算共享范围，检查掩码和跨块归一化。
+融合与量化|GroupedMatmulSwigluQuant|按组核算矩阵乘重载、门控配对与量化，检查阶段间同步。
+融合与归约|LinearCrossEntropy|恢复投影与稳定归约的接口，核算 logits 物化和额外重读。
+递归状态|LSTM|检查时间步状态、门控合并、权重驻留和序列边界。
+注意力|MLA|恢复潜在表示与位置分量的路径，核算缓存读取和归一化状态。
+注意力|MlaProlog|逐个核对投影、位置编码和缓存输出的真实布局与同步。
+前缀扫描|SelectiveScan|恢复递推结合关系、初始状态和分段传递，验证精度容差。
+注意力|SparseFlashAttention|评估稀疏索引的块覆盖、KV 重读、空块与归一化状态。
+注意力|CompressedSparseAttentionCore|先锁定压缩和稀疏块的契约，核查索引有效性与归一化。
+递归状态|KimiDeltaAttention|按时间块恢复状态更新和投影依赖，检查串行边界与数值误差。
+递归状态|LactTttChunk|恢复分块内外状态、训练更新顺序和中间量生命周期。
+注意力|SparseLightningIndexerGradKLLossEnhance|分解稀疏索引、KL 归约和梯度写回，核查多输出依赖。
+解释执行|TensorProgramVm|先明确指令语义与动态形状限制，再核算解释调度和重复访存。
+矩阵乘|WeightQuantBatchMatmul|核对权重格式、反量化和分批 MNK，统计权重重载及片上转换。

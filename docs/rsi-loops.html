@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>算子优化的双层 RSI 循环 · AscendC × OpenRSI</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #13253a;
+    --muted: #516377;
+    --paper: #f7f9fc;
+    --green: #007263;
+    --blue: #4d48b9;
+    font-family: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, p { margin: 0 }
+  button { font: inherit; color: inherit; background: none; padding: 0; border: 0 }
+  button:enabled { cursor: pointer }
+  button:focus-visible { outline: 3px solid #bf6813; outline-offset: 4px }
+  svg { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+  .inner, .records { --accent: var(--green); --wire: #389f8c; --line: #b6ddd4; --tint: #eaf7f2 }
+  .outer, .method  { --accent: var(--blue);  --wire: #837bdc; --line: #d3d3f2; --tint: #f0f0ff }
+  main { max-width: 1300px; margin: auto; padding: clamp(20px, 4vh, 48px) clamp(24px, 4vw, 56px) 30px }
+  .brand, .topline, .print, .loop-head, h2, .object, .node-title, .rule, .demo, .controls, .next, .example-label {
+    display: flex; align-items: center;
+  }
+  .topline, .loop-head { justify-content: space-between }
+  .brand { gap: 11px; font: 650 16px/1.2 Arial, sans-serif; letter-spacing: .2px }
+  .brand span { font-weight: 400; color: #8694a3 }
+  .print { gap: 7px; font-size: 13px; color: var(--muted); padding: 6px 10px; border: 1px solid #d9e1ea; border-radius: 8px; background: white }
+  .print:hover { color: var(--ink); border-color: #8ea1b7 }
+  h1 { margin: 20px 0 8px; font-size: clamp(32px, 3.3vw, 42px); line-height: 1.3; letter-spacing: -.035em }
+  .intro { font-size: 16px; line-height: 1.75; color: var(--muted); text-wrap: pretty }
+  .intro strong:first-child { color: var(--green) }
+  .intro strong:last-child { color: var(--blue) }
+
+  .diagram { display: grid; grid-template-columns: minmax(0, 1fr) 15% minmax(0, 1fr); align-items: stretch; margin: 26px 0 20px }
+  .loop {
+    border: 1px solid var(--line); border-radius: 22px;
+    background: var(--tint); padding: 19px clamp(15px, 1.8vw, 24px) 17px;
+  }
+  h2 { font-size: 21px; line-height: 1.4; gap: 10px; color: var(--accent) }
+  h2 small { font-size: 14px; font-weight: 500; color: var(--muted); border-left: 1px solid var(--line); padding-left: 10px }
+  .status { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--accent); font-weight: 600 }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor }
+  .outer .status::before { width: 7px; height: 7px; background: transparent; border: 1.5px solid }
+  .circuit {
+    position: relative; margin: 18px 0; display: grid;
+    grid-template-columns: 43% 14% 43%;
+    grid-template-rows: 84px clamp(98px, 13vh, 128px) 84px;
+    grid-template-areas: "one forward two" "back center down" "four reverse three";
+    background-image: radial-gradient(var(--line) .75px, transparent .9px);
+    background-size: 14px 14px;
+    background-position: center;
+  }
+  .node {
+    border: 1px solid var(--line); border-radius: 13px;
+    background: white; box-shadow: 0 2px 4px #22395006;
+    transition: box-shadow .18s, border-color .18s;
+  }
+  .node:nth-of-type(1) { grid-area: one }
+  .node:nth-of-type(2) { grid-area: two }
+  .node:nth-of-type(3) { grid-area: three }
+  .node:nth-of-type(4) { grid-area: four }
+  .node:hover, .bridge:hover { border-color: var(--wire) }
+  .node[aria-current], .bridge[aria-current] {
+    border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 4px 14px #13253a12;
+  }
+  .node-title { justify-content: center; gap: 8px; font-size: clamp(15px, 1.33vw, 17px); font-weight: 700; line-height: 1.5 }
+  .number { font: 700 13px/1.2 ui-monospace, Consolas, monospace; color: var(--accent) }
+  .detail { display: block; font-size: 13px; color: var(--muted); line-height: 1.55; margin-top: 5px }
+  .subject {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: var(--tint); padding: 6px 10px; text-align: center; white-space: nowrap;
+  }
+  .object { color: var(--accent); justify-content: center; gap: 8px; font-size: clamp(21px, 2vw, 26px); line-height: 1.4; font-weight: 750 }
+  .subject .detail { margin-top: 3px }
+  .arrow { position: relative; align-self: center; justify-self: center; color: var(--wire) }
+  .arrow::before, .arrow::after { content: ""; position: absolute }
+  .arrow::before { background: currentColor; border-radius: 3px; inset: 0 }
+  .arrow::after { border: solid currentColor; border-width: 2px 2px 0 0; width: 8px; height: 8px }
+  .forward, .reverse { width: calc(100% - 18px); height: 2px; grid-area: forward }
+  .forward::after, .reverse::after { right: 0; top: 50%; transform: translateY(-50%) rotate(45deg) }
+  .reverse { grid-area: reverse; transform: rotate(180deg) }
+  .down, .back { width: 2px; height: calc(100% - 22px); grid-area: down }
+  .down::after, .back::after { bottom: 0; left: 50%; transform: translateX(-50%) rotate(135deg) }
+  .back { grid-area: back; transform: rotate(180deg) }
+  .rules { padding-top: 13px; border-top: 1px solid var(--line) }
+  .rule { align-items: baseline; gap: 11px; font-size: 14px; line-height: 1.7 }
+  .rule + .rule { margin-top: 4px }
+  .rule b { flex: none; color: var(--accent) }
+
+  .exchange { display: flex; flex-direction: column; justify-content: center; gap: 25px; align-items: center }
+  .bridge { width: 90%; padding: 10px 3px; border: 1px solid transparent; border-radius: 12px; font-size: 15px; color: var(--accent); font-weight: 700 }
+  .bridge .detail { margin: 0; font-size: 12px; font-weight: 400 }
+  .flow { position: relative; display: block; height: 2px; width: 90%; background: currentColor; margin: 13px auto }
+  .flow::before, .flow::after { content: ""; position: absolute; top: 50% }
+  .flow::before { left: -1px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; transform: translateY(-50%) }
+  .flow::after { right: 0; border: solid currentColor; border-width: 2px 2px 0 0; width: 10px; height: 10px; transform: translateY(-50%) rotate(45deg) }
+  .method .flow { transform: rotate(180deg) }
+
+  .demo { gap: 22px; border-radius: 17px; background: #13263e; color: white; padding: 19px 24px; min-height: 108px }
+  .example-label { flex: none; flex-direction: column; gap: 7px; align-items: flex-start; padding-right: 21px; border-right: 1px solid #40536b }
+  .example-label b { font-size: 16px }
+  .example-label small { font-size: 12px; color: #b6c6d9 }
+  .explanation { flex: 1 }
+  .explanation b { font-size: 16px; line-height: 1.5; color: #82e6cd }
+  .demo[data-phase="outer"] .explanation b { color: #c6c3ff }
+  .explanation p { font-size: 14px; line-height: 1.7; color: #e0e8f2; margin-top: 4px; text-wrap: pretty }
+  .controls { gap: 10px; flex: none }
+  .counter { font: 14px/1.2 ui-monospace, Consolas, monospace; margin-right: 4px; color: #c3d1e1; white-space: nowrap }
+  .prev, .next { height: 38px; padding: 0 10px; border-radius: 9px; border: 1px solid #6b7e92 }
+  .prev:disabled { opacity: .35 }
+  .next { font-size: 14px; font-weight: 600; padding: 0 13px; gap: 8px; color: var(--ink); background: white; border-color: white }
+  .next:hover { background: #e2ecf6 }
+  .prev:enabled:hover { background: #31455d }
+  .no-js .controls, .no-js .print { display: none }
+  @media (max-width: 1060px) {
+    main { padding-inline: 20px }
+    .loop { padding-inline: 14px }
+    .detail, .bridge .detail { font-size: 12px }
+    .rule { font-size: 13px; gap: 7px }
+    .subject { padding-inline: 4px }
+    .demo { padding-inline: 18px; gap: 16px }
+  }
+  @media screen and (min-width: 891px) and (max-height: 805px) {
+    main { padding-block: 18px 14px }
+    h1 { margin: 12px 0 6px; font-size: 36px }
+    .diagram { margin-block: 18px 14px }
+    .loop { padding-block: 14px 13px }
+    .circuit { grid-template-rows: 78px 96px 78px; margin-block: 14px }
+    .demo { padding-block: 14px; min-height: 104px }
+  }
+  @media screen and (max-width: 890px) {
+    main { max-width: 660px; padding: 20px 18px 24px }
+    .diagram { grid-template-columns: 1fr; margin: 18px 0 12px }
+    .exchange { flex-direction: row; gap: 12px; padding: 8px 0 }
+    .bridge { width: 46%; display: grid; grid-template-columns: 1fr 20px; align-items: center; padding: 8px 2px }
+    .method { grid-template-columns: 20px 1fr }
+    .flow { width: 2px; height: 44px; margin: 0; grid-area: 1 / 2 / 3 / 3; justify-self: center }
+    .flow::before { top: 0; left: 50%; transform: translateX(-50%) }
+    .flow::after { top: auto; bottom: 0; right: 50%; transform: translateX(50%) rotate(135deg) }
+    .method .flow { grid-area: 1 / 1 / 3 / 2 }
+    .intro { font-size: 15px }
+    .demo { display: grid; grid-template-columns: 1fr auto; gap: 11px; padding: 15px 17px }
+    .example-label { border: 0; padding: 0; gap: 1px }
+    .controls { grid-area: 1 / 2 }
+    .explanation { grid-column: 1 / -1 }
+    .circuit { grid-template-rows: 80px 94px 80px }
+    .subject .detail { font-size: 12px }
+  }
+  @media screen and (max-width: 890px) and (min-height: 600px) {
+    .demo { position: sticky; bottom: 8px; box-shadow: 0 5px 0 5px var(--paper), 0 -4px 24px #13253a1a }
+    .explanation { min-height: 100px }
+  }
+  @media screen and (max-width: 450px) {
+    main { padding-inline: 12px }
+    h1 { font-size: 28px; margin-top: 17px }
+    .intro { font-size: 14px }
+    .loop { padding: 15px 11px; border-radius: 16px }
+    .circuit { grid-template-columns: 44% 12% 44%; margin: 15px 0 }
+    .node-title { gap: 5px; font-size: 15px }
+    .node .detail { padding: 0 3px; font-size: 11.5px; text-wrap: balance }
+    .forward, .reverse { width: calc(100% - 12px) }
+    .rule { font-size: 12.5px }
+    .object { font-size: 20px; gap: 5px }
+    .object svg { width: 22px; height: 22px }
+    .controls { gap: 6px }
+    .demo { padding: 14px 12px; gap: 10px }
+    .next, .prev { padding: 0 8px; height: 36px }
+    .counter { font-size: 12px; margin-right: 0 }
+    .brand { gap: 7px; font-size: 14px }
+    .example-label b { font-size: 14px }
+  }
+  @media screen and (max-width: 365px) {
+    h1 { font-size: 25px }
+    .bridge .detail, .subject .detail { font-size: 11px }
+    .node .detail { font-size: 11px }
+    .rule { font-size: 12px }
+    .controls .next svg { display: none }
+  }
+  @page { size: A4 landscape; margin: 10mm }
+  @media print {
+    :root { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+    main { padding: 0 }
+    .print, .demo { display: none }
+    .node[aria-current] { border-color: var(--line); box-shadow: none }
+    .bridge[aria-current] { border-color: transparent; box-shadow: none }
+    .diagram { margin-block: 20px }
+    .circuit { grid-template-rows: 84px 112px 84px }
+  }
+</style>
+</head>
+<body class="no-js">
+<main>
+  <header>
+    <div class="topline">
+      <div class="brand">
+        <svg width="38" height="28" viewBox="0 0 38 28" stroke-width="3" aria-hidden="true">
+          <path stroke="#007263" d="M18 12l-4-5a7 7 0 1 0 0 14l10-14"/>
+          <path stroke="#4d48b9" d="M20 16l4 5a7 7 0 1 0 0-14l-10 14"/>
+        </svg>
+        AscendC <span>×</span> OpenRSI
+      </div>
+      <button class="print" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6zM17 11.5h1"/></svg>
+        打印
+      </button>
+    </div>
+    <h1>算子优化的双层 RSI 循环</h1>
+    <p class="intro">内循环逐版优化<strong>算子源码</strong>。外循环汇总多次实验，改进 <strong>Agent 生成方案的方法</strong>。</p>
+  </header>
+
+  <div class="diagram">
+    <section class="loop inner" aria-labelledby="inner-title">
+      <div class="loop-head">
+        <h2 id="inner-title">内循环 <small>单个算子</small></h2>
+        <span class="status">已实现</span>
+      </div>
+      <div class="circuit">
+        <button type="button" class="node" data-step="1">
+          <span class="node-title"><span class="number">01</span>生成方案</span>
+          <span class="detail">分析当前最佳源码</span>
+        </button>
+        <button type="button" class="node" data-step="2">
+          <span class="node-title"><span class="number">02</span>修改内核</span>
+          <span class="detail">在子版本中实施方案</span>
+        </button>
+        <button type="button" class="node" data-step="3">
+          <span class="node-title"><span class="number">03</span>设备验证</span>
+          <span class="detail">先验精度，再测时延</span>
+        </button>
+        <button type="button" class="node" data-step="4">
+          <span class="node-title"><span class="number">04</span>比较时延</span>
+          <span class="detail">对比历史最低时延</span>
+        </button>
+        <div class="subject">
+          <div class="object">
+            <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5-5 5.5 5 5.5M17.5 6.5l5 5.5-5 5.5M14 3l-4 18"/></svg>
+            算子源码
+          </div>
+          <span class="detail">固定规划方法</span>
+        </div>
+        <i class="arrow forward"></i><i class="arrow down"></i><i class="arrow reverse"></i><i class="arrow back"></i>
+      </div>
+      <div class="rules">
+        <p class="rule"><b>继续</b>更快就从新版重新规划，最多接受 10 个子版本。</p>
+        <p class="rule"><b>停止</b>完成 10 轮规划后，保留最佳版。</p>
+      </div>
+    </section>
+
+    <div class="exchange" role="group" aria-label="两层循环之间传递的内容">
+      <button type="button" class="bridge records" data-step="5" aria-label="内循环向外循环提供实验记录，包括策略、精度和时延">
+        <span>实验记录</span><i class="flow"></i><span class="detail">策略、精度、时延</span>
+      </button>
+      <button type="button" class="bridge method" data-step="10" aria-label="外循环选定规划方法，供下一批算子的内循环使用">
+        <span>规划方法</span><i class="flow"></i><span class="detail">供下一批算子使用</span>
+      </button>
+    </div>
+
+    <section class="loop outer" aria-labelledby="outer-title">
+      <div class="loop-head">
+        <h2 id="outer-title">外循环 <small>多个算子</small></h2>
+        <span class="status">拟新增</span>
+      </div>
+      <div class="circuit">
+        <button type="button" class="node" data-step="6">
+          <span class="node-title"><span class="number">01</span>复盘实验</span>
+          <span class="detail">归纳成败的共同条件</span>
+        </button>
+        <button type="button" class="node" data-step="7">
+          <span class="node-title"><span class="number">02</span>改进规划</span>
+          <span class="detail">调整提示词或知识选择</span>
+        </button>
+        <button type="button" class="node" data-step="8">
+          <span class="node-title"><span class="number">03</span>下一代运行</span>
+          <span class="detail">候选接续运行 600 轮</span>
+        </button>
+        <button type="button" class="node" data-step="9">
+          <span class="node-title"><span class="number">04</span>选择方法</span>
+          <span class="detail">比较加速比和精度通过率</span>
+        </button>
+        <div class="subject">
+          <div class="object">
+            <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+            规划方法
+          </div>
+          <span class="detail">固定模型、用例和预算</span>
+        </div>
+        <i class="arrow forward"></i><i class="arrow down"></i><i class="arrow reverse"></i><i class="arrow back"></i>
+      </div>
+      <div class="rules">
+        <p class="rule"><b>更新</b>整代结束后检查增量收益和失败次数。</p>
+        <p class="rule"><b>保留</b>否则沿用原方法，积累新记录后再复盘。</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="demo" aria-label="逐步演示双层循环">
+    <div class="example-label"><b>Exp 示例</b><small>模拟数据</small></div>
+    <div class="explanation" aria-live="polite" aria-atomic="true">
+      <b id="action">从原版 Exp 开始</b>
+      <p id="description">假设原版时延为 12.50 μs。规划器分析源码，提出合并零散数据搬运的方案。</p>
+    </div>
+    <div class="controls">
+      <span class="counter">01 / 10</span>
+      <button type="button" class="prev" aria-label="上一步" disabled>
+        <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg>
+      </button>
+      <button type="button" class="next">
+        <span>下一步</span>
+        <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+      </button>
+    </div>
+  </section>
+</main>
+<script>
+  const find = selector => document.querySelector(selector);
+  const steps = [
+    [find('#action').textContent, find('#description').textContent],
+    ['在副本上修改内核', '实施 Agent 按已确定的方案修改 Exp 子版本的 op_kernel，原版、测试输入和精度标准保持不变。'],
+    ['先确认结果正确', '子版本编译和精度验证通过。在同一设备上测同一用例，每次汇总全部内核时延，取 5 次的中位数，得到 10.80 μs。'],
+    ['把更快的子版本交回第 01 步', '时延从 12.50 μs 降到 10.80 μs，从新版继续优化。假设下一版耗时 11.10 μs，仍从最佳版继续，保留 10.80 μs 版。'],
+    ['从单个算子汇入一批实验', '把 Exp 提速和回退的两次记录，与其他算子的方案、编译结果、精度和时延一起交给外循环。'],
+    ['从多次实验中提出假设', '假设多个回退案例都合并了数据搬运，却丢失了双缓冲。这个现象值得验证，单次回退还无法确定原因。'],
+    ['把假设转成规划检查项', '生成候选规划方法，提示规划器在合并搬运前核算片上内存，检查能否保留双缓冲。'],
+    ['在下一代运行候选方法', '全部 60 个算子接续上一代最佳版本，各运行 10 轮，不增加对照任务。'],
+    ['按整组算子的表现选方法', '完成整代后统一检查增量收益、回退幅度和失败次数。源码持续继承，无法单独归因于 Agent。'],
+    ['把选定的方法交给下一批算子', '下一批算子用选定的规则生成各自的方案。每个算子仍从自己的源码开始，新的实验记录再进入下一轮复盘。']
+  ];
+  let current = 1;
+  function show(step) {
+    current = step;
+    document.querySelectorAll('[data-step]').forEach(node => {
+      if (Number(node.dataset.step) === step) node.setAttribute('aria-current', 'step');
+      else node.removeAttribute('aria-current');
+    });
+    find('.demo').dataset.phase = step <= 5 ? 'inner' : 'outer';
+    find('#action').textContent = steps[step - 1][0];
+    find('#description').textContent = steps[step - 1][1];
+    find('.counter').textContent = String(step).padStart(2, '0') + ' / ' + steps.length;
+    find('.prev').disabled = step === 1;
+    find('.next span').textContent = step === steps.length ? '重看' : '下一步';
+    const demo = find('.demo');
+    if (getComputedStyle(demo).position === 'sticky') {
+      const active = find('[aria-current="step"]');
+      const bounds = active.getBoundingClientRect();
+      const available = demo.getBoundingClientRect().top - 12;
+      if (bounds.top < 8 || bounds.bottom > available) {
+        const section = active.parentElement.closest('.loop, .exchange').getBoundingClientRect();
+        const target = section.height < available - 16 ? section : bounds;
+        window.scrollBy(0, target.top - (available - target.height) / 2);
+      }
+    }
+  }
+  document.querySelectorAll('[data-step]').forEach(node => {
+    node.addEventListener('click', () => show(Number(node.dataset.step)));
+  });
+  find('.prev').addEventListener('click', () => show(current - 1));
+  find('.next').addEventListener('click', () => show(current % steps.length + 1));
+  find('.print').addEventListener('click', () => window.print());
+  document.body.classList.remove('no-js');
+  show(1);
+</script>
+</body>
+</html>

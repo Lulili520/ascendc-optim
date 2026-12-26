@@ -1,0 +1,20 @@
+[project]
+name = "openrsi-ascendc"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.10,<3", "typing-extensions>=4.12,<5", "PyYAML>=6,<7"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10", "ruff>=0.11,<1"]
+
+[tool.pytest.ini_options]
+cache_dir = ".cache/pytest"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+cache-dir = ".cache/ruff"
+target-version = "py311"
+extend-exclude = ["repositories", "kernel", "runs", "kernel_workspace", ".venv*"]
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP"]

@@ -1,0 +1,4 @@
+interface:
+  display_name: "CANNBench 规划"
+  short_description: "分析 CANNBench 完整源码并生成可校验的冻结策略"
+  default_prompt: "使用 $kernel-strategy 规划当前父版本的优化方案并运行静态校验。"

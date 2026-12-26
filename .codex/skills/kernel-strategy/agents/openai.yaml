@@ -1,4 +1,0 @@
-interface:
-  display_name: "Kernel Source Strategy"
-  short_description: "从完整源码生成一个紧凑优化策略"
-  default_prompt: "使用 $kernel-strategy 阅读完整 Host/Kernel 源码，先生成可校验的内部 planning 证明，再生成包含推理链、changes 和 guards 的紧凑策略。"

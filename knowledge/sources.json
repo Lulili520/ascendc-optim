@@ -1,0 +1,52 @@
+{
+  "tiling": {
+    "edition": "CANN 商用版 9.0",
+    "topic": "GetCoreNumAiv",
+    "url": "https://www.hiascend.com/doc_center/source/zh/canncommercial/900/API/ascendcopapi/atlasascendc_api_07_1031.html"
+  },
+  "transfer": {
+    "edition": "CANN 商用版 9.0",
+    "topic": "DataCopyPad(ISASI)",
+    "url": "https://www.hiascend.com/doc_center/source/zh/canncommercial/900/API/ascendcopapi/atlasascendc_api_07_0265.html"
+  },
+  "queue": {
+    "edition": "CANN 社区版 9.0",
+    "topic": "TQue",
+    "url": "https://www.hiascend.com/doc_center/source/en/CANNCommunityEdition/900/API/ascendcopapi/atlasascendc_api_07_0137.html"
+  },
+  "lifetime": {
+    "edition": "CANN 社区版 9.0",
+    "topic": "TPipe::InitBuffer",
+    "url": "https://www.hiascend.com/doc_center/source/en/CANNCommunityEdition/900/API/ascendcopapi/atlasascendc_api_07_0110.html"
+  },
+  "reduction": {
+    "edition": "CANN 社区版 8.2.RC1.alpha001",
+    "topic": "ReduceSum",
+    "url": "https://www.hiascend.com/doc_center/source/zh/CANNCommunityEdition/82RC1alpha001/API/ascendcopapi/atlasascendc_api_07_10018.html"
+  },
+  "cube": {
+    "edition": "CANN 社区版 9.1",
+    "topic": "SetFixSplit",
+    "url": "https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/API/ascendcopapi/docs/en/api/SIMD-API/advanced_api/matrix_compute/Matmul-Tiling/SetFixSplit.md"
+  },
+  "compatibility": {
+    "edition": "CANN 社区版 9.1（仅用于跨架构排除）",
+    "topic": "RegTensor 产品支持范围",
+    "url": "https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/API/ascendcopapi/docs/en/api/SIMD-API/basic_api/reg_vector_compute/register_data_types/RegTensor.md"
+  },
+  "bottleneck": {
+    "edition": "MindStudio 26.1.0",
+    "topic": "Kernel Details 和 AI Core 性能指标",
+    "url": "https://www.hiascend.com/en-sg/document/detail/en/mindstudio/2610/visualization_tool/MindStudioInsight/docs/en/user_guide/system_tuning.md"
+  },
+  "cost-model": {
+    "edition": "昇腾社区 2024-08-19",
+    "topic": "流水优化与双缓冲开销",
+    "url": "https://www.hiascend.com/developer/techArticles/20240819-1"
+  },
+  "contention": {
+    "topic": "UB bank 冲突与多核访问顺序，仅作诊断参考",
+    "edition": "CANN 社区版 9.0.0-beta2",
+    "url": "https://www.hiascend.com/doc_center/source/zh/CANNCommunityEdition/900beta2/opdevg/Ascendcopdevg/CANN%E7%A4%BE%E5%8C%BA%E7%89%88%209.0.0-beta2%20Ascend%20C%E7%AE%97%E5%AD%90%E5%BC%80%E5%8F%91%E6%8C%87%E5%8D%97%2001.pdf#page=178"
+  }
+}

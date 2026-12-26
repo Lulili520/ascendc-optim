@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 cd "$(dirname "$0")"
-if [[ $# == 0 || "$1" == "--help" || "$1" == "-h" ]]; then
-    echo "用法  ./cannbench.sh 算子名 [其他算子名 ...] [--case 编号] [--baseline]"
-    echo "只测基线  ./cannbench.sh Exp --case 12 --baseline"
-    echo "本地优化  ./cannbench.sh Exp --case 12"
-    exit 0
+if [[ -f /data/lu/activate_evokernel.sh ]]; then
+    # Some vendor environment scripts reference unset variables.
+    set +u
+    source /data/lu/activate_evokernel.sh
+    set -u
 fi
-if [[ ! -f /data/lu/activate_evokernel.sh ]]; then
-    echo "缺少 /data/lu/activate_evokernel.sh，请在已配置 CANN 和 torch_npu 的昇腾主机运行。" >&2
-    exit 2
-fi
-source /data/lu/activate_evokernel.sh
 export PYTHONDONTWRITEBYTECODE=1
-exec python .codex/run_kernelbench_optimization.py --suite CANNBenchLocal "$@"
+controller="${ASCEND_RSI_PYTHON:-python}"
+if [[ -z "${ASCEND_RSI_PYTHON:-}" && -x .venv/bin/python ]]; then
+    controller=.venv/bin/python
+fi
+if [[ $# == 0 ]]; then set -- --help; fi
+if [[ "$1" == dashboard ]]; then
+    shift
+    exec "$controller" -B dashboard/latency_report.py "$@"
+fi
+exec "$controller" -B run.py "$@"

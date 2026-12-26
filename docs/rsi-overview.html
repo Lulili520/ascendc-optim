@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>算子优化的双层 RSI 流程 · AscendC × OpenRSI</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #15273e;
+    --muted: #475d72;
+    --green: #006e60;
+    --purple: #5146ad;
+    font: 16px/1.55 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    color: var(--ink);
+    background: #f4f7fa;
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, h3, p, ol { margin: 0 }
+  body { display: grid; min-height: 100svh; align-items: center }
+  main { width: min(1340px, 100%); margin: auto; padding: 26px 3.4% }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px }
+  h1 { font-size: 2.35rem; line-height: 1.3; letter-spacing: -.035em }
+  .summary { font-size: 1.05rem; color: var(--muted); margin-top: 8px }
+  .summary strong:first-child { color: var(--green) }
+  .summary strong:last-child { color: var(--purple) }
+  .brand { display: flex; gap: 10px; align-items: center; font: 700 1.03rem/1.2 Arial,sans-serif; white-space: nowrap }
+  .brand span { color: #75889f; font-weight: 400 }
+  svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none }
+  .inner { --accent: var(--green); --edge: #a6d9ce; --fine: #59ad9d; --tint: #e0f4ee }
+  .outer { --accent: var(--purple); --edge: #c8c8ef; --fine: #938bde; --tint: #ecebfd }
+  .cycle {
+    display: grid; grid-template-columns: 19.5% 1fr;
+    border-radius: 18px; background: white; border: 1px solid var(--edge); overflow: hidden;
+  }
+  .label {
+    background: var(--tint); color: var(--accent); padding: 1.35rem 1.45rem;
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  }
+  .caption { display: flex; gap: 12px; align-items: center; font-size: 1rem; font-weight: 700 }
+  .status { font-weight: 500; font-size: .8rem; display: flex; align-items: center; gap: 5px }
+  .status::before { content: ""; width: 7px; height: 7px; background: currentColor; border: 1px solid; border-radius: 50% }
+  .outer .status::before { background: transparent }
+  h2 { font-size: 1.55rem; line-height: 1.45; letter-spacing: -.04em; margin: 12px 0 7px }
+  .fixed { color: var(--muted); font-size: .92rem }
+  .process { padding: 1.35rem 0 1.1rem }
+  ol { display: grid; grid-template-columns: repeat(4,1fr); padding: 0; list-style: none }
+  li { text-align: center; position: relative; padding-inline: 5px }
+  .num {
+    display: grid; place-items: center; margin: 0 auto 9px; width: 31px; height: 31px;
+    background: var(--accent); color: white; border-radius: 50%; font: 700 .9rem/1 Arial,sans-serif;
+  }
+  li:not(:last-child)::before, li:not(:last-child)::after {
+    position: absolute; content: ""; color: var(--fine); top: 15px;
+  }
+  li:not(:last-child)::before {
+    left: calc(50% + 26px); width: calc(100% - 52px); border-top: 1.5px solid;
+  }
+  li:not(:last-child)::after {
+    width: 7px; height: 7px; border-right: 2px solid; border-top: 2px solid;
+    right: -49%; transform: translate(-23px,-4px) rotate(45deg);
+  }
+  h3 { font-size: 1.12rem; line-height: 1.45; margin-bottom: 6px }
+  li p { font-size: .92rem; color: var(--muted); line-height: 1.65; text-wrap: balance }
+  .return {
+    position: relative; width: 75%; height: 24px; margin: 12px auto 10px;
+    border: solid var(--fine); border-width: 0 1.5px 1.5px; border-radius: 0 0 12px 12px;
+    display: flex; justify-content: center; align-items: flex-end;
+  }
+  .return::before {
+    content: ""; position: absolute; left: -5px; top: 0; width: 7px; height: 7px;
+    border-left: 2px solid var(--fine); border-top: 2px solid var(--fine); transform: rotate(45deg);
+  }
+  .return strong { font-size: .91rem; color: var(--accent); background: white; padding: 0 15px; transform: translateY(50%); text-align: center }
+  .exchange { display: grid; grid-template-columns: 1fr 1fr; padding: 0 5%; gap: 4%; min-height: 68px }
+  .link { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--accent); font-size: .96rem }
+  .link span { color: var(--muted); font-size: .9rem }
+  .link svg { width: 18px; height: 44px; color: var(--accent) }
+  .example {
+    display: grid; grid-template-columns: 15% 40% 45%; align-items: center;
+    background: #152940; color: white; margin-top: 22px; border-radius: 16px; padding: 19px 0;
+  }
+  .example h2 { text-align: center; letter-spacing: 0; font-size: 1.13rem; margin: 0 }
+  .example h2 small { display: block; margin-top: 5px; color: #bed0e3; font-size: .79rem; font-weight: 400 }
+  .example div { padding: 0 5.5%; border-left: 1px solid #43566c }
+  .example strong { color: #8ee6cd; font-size: .98rem }
+  .example div:last-child strong { color: #c5c2ff }
+  .example p { font-size: .91rem; color: #edf2f8; margin-top: 4px; line-height: 1.6; text-wrap: pretty }
+  .time { white-space: nowrap; font-variant-numeric: tabular-nums }
+  @media screen and (min-width: 940px) {
+    :root { font-size: clamp(13px, min(1.29vw, 2.1vh), 17px) }
+  }
+  @media screen and (min-width: 940px) and (max-height: 790px) {
+    main { padding-block: 15px }
+    header { margin-bottom: 17px }
+    .process { padding-block: 15px 14px }
+    .num { margin-bottom: 6px }
+    .return { margin-block: 7px 10px; height: 18px }
+    .exchange { min-height: 54px }
+    .link svg { height: 38px }
+    .example { padding-block: 14px; margin-top: 17px }
+  }
+  @media screen and (max-width: 939px) {
+    main { max-width: 740px; padding: 22px 4% }
+    header { display: flex; flex-direction: column-reverse; align-items: flex-start; margin-bottom: 16px }
+    .brand { font-size: .9rem; gap: 7px }
+    .brand svg { width: 32px; height: 24px }
+    h1 { font-size: clamp(1.55rem, 6.4vw, 2rem) }
+    .summary { font-size: .95rem }
+    .cycle, ol, .example { display: block }
+    .label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 16px; padding: 14px 18px }
+    .caption { grid-column: 1/-1; font-size: .93rem }
+    h2 { font-size: 1.25rem; margin: 0 }
+    .fixed { font-size: .85rem }
+    .process { padding: 14px 18px }
+    li { text-align: left; display: grid; grid-template-columns: 26px 1fr; gap: 2px 12px; padding: 0 0 13px }
+    .num { grid-row: span 2; width: 26px; height: 26px; margin: 0 }
+    h3 { margin: 0; font-size: 1rem }
+    li p { font-size: .91rem; text-wrap: pretty }
+    li p br, .fixed br { display: none }
+    li:not(:last-child)::before { top: 29px; left: 12px; bottom: 3px; border-top: 0; border-left: 1px solid; width: 0 }
+    li:not(:last-child)::after { display: none }
+    .return { width: auto; height: auto; margin: 0; border: 0; background: var(--tint); border-radius: 8px; align-items: center; padding: 9px }
+    .return::before { position: static; content: "↩"; width: auto; height: auto; border: 0; font-size: 1.3rem; line-height: 1; color: var(--accent); transform: none }
+    .return strong { font-size: .87rem; background: transparent; padding: 0 8px; transform: none; text-align: left }
+    .exchange { padding: 10px 0; gap: 12px }
+    .link { display: grid; grid-template-columns: auto 1fr; gap: 0 6px; font-size: .9rem }
+    .link svg { grid-row: span 2; height: 34px }
+    .link span { font-size: .8rem; text-wrap: pretty }
+    .example { padding: 16px 18px; margin-top: 16px }
+    .example h2 { display: flex; align-items: center; gap: 10px }
+    .example h2 small { margin: 0 }
+    .example div { padding: 10px 0 0; margin-top: 10px; border: none; border-top: 1px solid #43566c }
+  }
+  @media screen and (max-width: 480px) {
+    .label { grid-template-columns: 1fr }
+    .fixed { margin-top: 2px }
+  }
+  @page { size: A4 landscape; margin: 0 }
+  @media print {
+    :root { font-size: 14.8px; print-color-adjust: exact; -webkit-print-color-adjust: exact; background: white }
+    body { height: 209mm; min-height: auto }
+    main { padding: 0 9mm }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>算子优化的双层 RSI 流程</h1>
+      <p class="summary">逐例配对比较五组时延，选出<strong>更快的算子实现</strong>。在 600 轮结束后汇总表现，选出<strong>更有效的规划方法</strong>。</p>
+    </div>
+    <div class="brand">
+      <svg width="40" height="30" viewBox="0 0 40 30" stroke-width="3" aria-hidden="true">
+        <path stroke="#006e60" d="M19 13l-4-5a7 7 0 1 0 0 14L25 8"/>
+        <path stroke="#5146ad" d="M21 17l4 5a7 7 0 1 0 0-14L15 22"/>
+      </svg>
+      AscendC <span>×</span> OpenRSI
+    </div>
+  </header>
+
+  <section class="cycle inner" aria-labelledby="source">
+    <div class="label">
+      <p class="caption">内循环 <span class="status">已实现</span></p>
+      <h2 id="source">优化算子源码</h2>
+      <p class="fixed">固定规划方法，<br>以原版时延为基线。</p>
+    </div>
+    <div class="process">
+      <ol>
+        <li>
+          <span class="num">1</span><h3>生成优化方案</h3>
+          <p>规划 Agent 分析最佳源码，<br>找出瓶颈并确定改法。</p>
+        </li>
+        <li>
+          <span class="num">2</span><h3>修改算子内核</h3>
+          <p>复制当前最佳版本，<br>按方案只修改副本的内核。</p>
+        </li>
+        <li>
+          <span class="num">3</span><h3>上机验证</h3>
+          <p>编译并验证精度，通过后<br>取 5 次调用时延的中位数。</p>
+        </li>
+        <li>
+          <span class="num">4</span><h3>选择最快版本</h3>
+          <p>综合提速且无超限回退才接受。<br>完成 10 轮规划后结束。</p>
+        </li>
+      </ol>
+      <div class="return"><strong>从新版重新规划，最多接受 10 个子版本</strong></div>
+    </div>
+  </section>
+
+  <div class="exchange">
+    <p class="link inner">
+      <svg viewBox="0 0 18 44" aria-hidden="true"><path d="M9 3v37m-6-6 6 6 6-6"/><circle cx="9" cy="4" r="2" fill="currentColor"/></svg>
+      <b>实验记录</b><span>汇总各算子的方案、精度、时延和失败原因</span>
+    </p>
+    <p class="link outer">
+      <svg viewBox="0 0 18 44" aria-hidden="true"><path d="M9 41V4m-6 6 6-6 6 6"/><circle cx="9" cy="40" r="2" fill="currentColor"/></svg>
+      <b>规划方法</b><span>下一批算子用选定的方法生成优化方案</span>
+    </p>
+  </div>
+
+  <section class="cycle outer" aria-labelledby="planner">
+    <div class="label">
+      <p class="caption">外循环 <span class="status">拟新增</span></p>
+      <h2 id="planner">优化规划方法</h2>
+      <p class="fixed">固定模型和评测规则，<br>用多个算子检验效果。</p>
+    </div>
+    <div class="process">
+      <ol>
+        <li>
+          <span class="num">1</span><h3>复盘多次实验</h3>
+          <p>对比提速和回退案例，<br>提出可验证的改进假设。</p>
+        </li>
+        <li>
+          <span class="num">2</span><h3>调整规划规则</h3>
+          <p>调整提示词、知识选择<br>或生成方案前的检查项。</p>
+        </li>
+        <li>
+          <span class="num">3</span><h3>运行下一代</h3>
+          <p>候选接续上代最佳源码，<br>运行 60 题各 10 轮。</p>
+        </li>
+        <li>
+          <span class="num">4</span><h3>选择规划方法</h3>
+          <p>汇总本代收益与失败次数，<br>再选下一次进化的父版本。</p>
+        </li>
+      </ol>
+      <div class="return"><strong>未通过就沿用原方法，下一批实验完成后再复盘</strong></div>
+    </div>
+  </section>
+
+  <aside class="example" aria-label="算子优化示例，数据为模拟值">
+    <h2>Exp 示例<small>模拟数据</small></h2>
+    <div>
+      <strong>内循环保留更快的源码</strong>
+      <p>时延从 <span class="time">12.50 μs</span> 降至 <span class="time">10.80 μs</span>，继续优化。下一版升至 <span class="time">11.10 μs</span>，继续使用 <span class="time">10.80 μs</span> 版。</p>
+    </div>
+    <div>
+      <strong>外循环验证一条新规则</strong>
+      <p>若 Exp 和其他算子都在增大分块后变慢，就用独立算子集验证“增大分块前检查能否保留双缓冲”这条规则是否有效。</p>
+    </div>
+  </aside>
+</main>
+</body>
+</html>

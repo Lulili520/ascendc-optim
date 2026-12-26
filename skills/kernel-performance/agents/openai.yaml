@@ -1,0 +1,4 @@
+interface:
+  display_name: "CANNBench 时延复核"
+  short_description: "核对 CANNBench 五次完整调用时延、原始证据及接受条件"
+  default_prompt: "使用 $kernel-performance 复核五次采样和当前版本的时延判定。"

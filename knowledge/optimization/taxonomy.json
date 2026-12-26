@@ -1,0 +1,151 @@
+{
+  "mechanisms": {
+    "algorithm_reformulation": {
+      "domain": "algorithm",
+      "title": "算法重构",
+      "method": "比较分层归约、扫描与原算法的总操作量和最长依赖链",
+      "risk": "结合顺序、特殊值、额外合并及临时空间"
+    },
+    "computation_elimination": {
+      "domain": "algorithm",
+      "title": "冗余计算消除",
+      "method": "定位不变量和重复表达式并计算每次启动省去的操作",
+      "risk": "结果复用范围、生命周期和额外加载"
+    },
+    "fusion": {
+      "domain": "algorithm",
+      "title": "计算融合",
+      "method": "追踪中间结果的全部消费者及省去的读写",
+      "risk": "必需输出、舍入点、峰值占用和只读启动边界"
+    },
+    "scalar_optimization": {
+      "domain": "compute",
+      "title": "标量与控制流",
+      "method": "简化热循环地址递推、除模和分支并核实编译结果",
+      "risk": "整数溢出、分支分布和代码膨胀"
+    },
+    "vector_optimization": {
+      "domain": "compute",
+      "title": "向量计算",
+      "method": "核算有效lane、repeat和转换链",
+      "risk": "掩码、尾块、指令类型及依赖"
+    },
+    "cube_optimization": {
+      "domain": "compute",
+      "title": "矩阵计算",
+      "method": "比较有效MNK、格式转换和A/B聚合重载",
+      "risk": "L1与各级L0占用、FixPipe和写回"
+    },
+    "data_transfer": {
+      "domain": "memory_access",
+      "title": "搬运效率",
+      "method": "比较连续段、对齐、步长和DMA发射次数",
+      "risk": "填充开销、指令单位及真实尾部"
+    },
+    "data_reuse": {
+      "domain": "memory_access",
+      "title": "数据复用与局部性",
+      "method": "核算跨任务访问顺序、重读次数与复用距离",
+      "risk": "驻留空间、额外重载和缓存不确定性"
+    },
+    "data_layout": {
+      "domain": "memory_access",
+      "title": "数据布局",
+      "method": "推导子地址、行距及同周期访问的潜在冲突",
+      "risk": "padding、重排代价和逆映射"
+    },
+    "buffer_management": {
+      "domain": "storage",
+      "title": "缓冲区管理",
+      "method": "画出活跃区间和最后消费者并比较峰值字节",
+      "risk": "别名、队列所有权与覆盖前同步"
+    },
+    "tiling": {
+      "domain": "storage",
+      "title": "多级分块",
+      "method": "比较切分轴、多级块数、重载及尾块占比",
+      "risk": "并行度、预取空间和片上容量"
+    },
+    "parallelization": {
+      "domain": "scheduling",
+      "title": "并行与负载均衡",
+      "method": "按任务映射比较最重核串行工作和尾差",
+      "risk": "核间合并、可见性和额外加载"
+    },
+    "pipelining": {
+      "domain": "scheduling",
+      "title": "流水重叠",
+      "method": "标出原阻断与新增可重叠区间",
+      "risk": "首尾开销、事件、槽位和生产消费次序"
+    },
+    "synchronization": {
+      "domain": "scheduling",
+      "title": "同步与依赖",
+      "method": "列出依赖边及替代同步保证并核算等待路径",
+      "risk": "跨流水可见性、反向复用和事件生命周期"
+    },
+    "specialization": {
+      "domain": "specialization",
+      "title": "执行路径特化",
+      "method": "按通用规模、对齐或类型划分路径并证明全覆盖",
+      "risk": "分支开销、通用回退和禁止按用例特判"
+    }
+  },
+  "routes": {
+    "memory_traffic": [
+      "data_reuse",
+      "fusion",
+      "tiling"
+    ],
+    "dma_fragmentation": [
+      "data_transfer",
+      "data_layout"
+    ],
+    "bank_conflict": [
+      "data_layout",
+      "buffer_management"
+    ],
+    "scalar_control": [
+      "scalar_optimization",
+      "algorithm_reformulation",
+      "computation_elimination",
+      "vector_optimization"
+    ],
+    "vector_utilization": [
+      "vector_optimization",
+      "tiling"
+    ],
+    "cube_utilization": [
+      "cube_optimization",
+      "data_reuse",
+      "pipelining"
+    ],
+    "imbalance": [
+      "parallelization",
+      "tiling"
+    ],
+    "dependency": [
+      "synchronization",
+      "pipelining"
+    ],
+    "intermediate_io": [
+      "fusion",
+      "data_reuse"
+    ],
+    "shape_sensitive": [
+      "specialization",
+      "tiling"
+    ],
+    "capacity": [
+      "buffer_management",
+      "tiling"
+    ],
+    "other": []
+  },
+  "signals": {
+    "历史方案存在输入敏感性": "shape_sensitive",
+    "多 Kernel 之间的中间结果搬运": "intermediate_io",
+    "Vector 任务并行度待核实": "imbalance",
+    "核内流水依赖": "dependency"
+  }
+}

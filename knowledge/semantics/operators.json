@@ -1,0 +1,495 @@
+{
+  "AddRmsNormDynamicQuant": {
+    "topics": [
+      "norm-softmax",
+      "reduction",
+      "quantization",
+      "fusion"
+    ],
+    "check": "残差加法结果是否单独输出，归一化与量化的两次统计能否共享驻留行，舍入点是否保留？",
+    "reference": "official-tasks/data/level3/add_rms_norm_dynamic_quant/desc.md"
+  },
+  "AggregateHidden": {
+    "topics": [
+      "convolution",
+      "window-pooling"
+    ],
+    "check": "沿 token 轴恢复三点分组因果窗口，检查序列起点与通道分组。",
+    "reference": "official-tasks/data/level3/aggregate_hidden/desc.md"
+  },
+  "AggregateHiddenGrad": {
+    "topics": [
+      "convolution",
+      "reduction"
+    ],
+    "check": "反推每个输入梯度的贡献窗口，核查权重梯度的归约范围和越界截断。",
+    "reference": "official-tasks/data/level3/aggregate_hidden_grad/desc.md"
+  },
+  "ApplyRotaryPosEmb": {
+    "topics": [
+      "elementwise",
+      "layout"
+    ],
+    "check": "核对旋转配对方式、符号、位置表广播轴与 Q/K 各自的头数。",
+    "reference": "official-tasks/data/level2/apply_rotary_pos_emb/desc.md"
+  },
+  "ArgMax": {
+    "topics": [
+      "reduction"
+    ],
+    "check": "相等值和 NaN 如何选索引？跨块偏移只加一次，核对索引精度。",
+    "reference": "official-tasks/data/level2/arg_max/desc.md"
+  },
+  "AttentionResidual": {
+    "topics": [
+      "attention",
+      "norm-softmax",
+      "fusion"
+    ],
+    "check": "按层恢复打分、归一化与残差聚合，不能直接套用标准 QK 转置公式。",
+    "reference": "official-tasks/data/level4/attention_residual/desc.md"
+  },
+  "CategoricalEmbeddingBag": {
+    "topics": [
+      "embedding",
+      "indexing",
+      "reduction"
+    ],
+    "check": "检查类别到表的偏移、空 bag、重复 ID 和聚合分母。",
+    "reference": "official-tasks/data/level3/categorical_embedding_bag/desc.md"
+  },
+  "CompressedSparseAttentionCore": {
+    "topics": [
+      "attention",
+      "sparse",
+      "indexing"
+    ],
+    "check": "区分压缩块与原 token 坐标，检查候选块顺序、去重及掩码。",
+    "reference": "official-tasks/data/level5/compressed_sparse_attention_core/desc.md"
+  },
+  "Conv2D": {
+    "topics": [
+      "convolution",
+      "window-pooling"
+    ],
+    "check": "从实际布局还原 groups、通道映射和非对称 padding，区分相关与翻转卷积。",
+    "reference": "official-tasks/data/level3/conv_2d/desc.md"
+  },
+  "Conv3DBackpropFilter": {
+    "topics": [
+      "convolution",
+      "reduction"
+    ],
+    "check": "为每个滤波器梯度还原 batch 与三维空间归约域，核对 dilation 及边缘。",
+    "reference": "official-tasks/data/level3/conv_3d_backprop_filter/desc.md"
+  },
+  "CrossEntropyLoss": {
+    "topics": [
+      "norm-softmax",
+      "reduction"
+    ],
+    "check": "核对 ignore_index、类别权重、平滑项和 mean 的真实分母。",
+    "reference": "official-tasks/data/level2/cross_entropy_loss/desc.md"
+  },
+  "Cummin": {
+    "topics": [
+      "prefix-scan"
+    ],
+    "check": "CANNBench v2.1.1 同值更新到最近的最小值索引。跨 tile 同时传值与全局位置，验证负轴、NaN 和 int64 输出。",
+    "reference": "official-tasks/data/level2/cummin/desc.md"
+  },
+  "DepthwiseConv2D": {
+    "topics": [
+      "convolution",
+      "window-pooling"
+    ],
+    "check": "按输入通道和 multiplier 拆输出，避免虚构跨通道归约。",
+    "reference": "official-tasks/data/level3/depthwise_conv_2d/desc.md"
+  },
+  "DequantSwigluQuant": {
+    "topics": [
+      "quantization",
+      "elementwise",
+      "fusion"
+    ],
+    "check": "核实两半输入的门控顺序，反量化与再量化分别按哪一维应用尺度？",
+    "reference": "official-tasks/data/level3/dequant_swiglu_quant/desc.md"
+  },
+  "Dilation2D": {
+    "topics": [
+      "window-pooling",
+      "image"
+    ],
+    "check": "核实邻域是否叠加结构元素再取最大值，检查负值、边缘和采样间隔。",
+    "reference": "official-tasks/data/level3/dilation_2d/desc.md"
+  },
+  "DynamicMxQuant": {
+    "topics": [
+      "quantization",
+      "reduction"
+    ],
+    "check": "检查 MX 分块轴、末块、共享指数编码和特殊值，不能套用普通 int8 量化。",
+    "reference": "official-tasks/data/level4/dynamic_mx_quant/desc.md"
+  },
+  "DynamicQuant": {
+    "topics": [
+      "quantization",
+      "reduction"
+    ],
+    "check": "核对逐 token 绝对峰值、零行尺度、对称范围和尺度输出。",
+    "reference": "official-tasks/data/level2/dynamic_quant/desc.md"
+  },
+  "EmbeddingHashTableLookupOrInsert": {
+    "topics": [
+      "embedding",
+      "indexing"
+    ],
+    "check": "恢复槽映射、新增与命中的状态变化，核实同槽冲突时的可见顺序。",
+    "reference": "official-tasks/data/level3/embedding_hash_table_lookup_or_insert/desc.md"
+  },
+  "EngramGateFusion": {
+    "topics": [
+      "elementwise",
+      "norm-softmax",
+      "fusion"
+    ],
+    "check": "核实 gate 的归一化、非线性和广播维度，保留各分支舍入点。",
+    "reference": "official-tasks/data/level3/engram_gate_fusion/desc.md"
+  },
+  "Exp": {
+    "topics": [
+      "elementwise"
+    ],
+    "check": "检查自定义 base、scale、shift 的应用次序和特殊底数分支。",
+    "reference": "official-tasks/data/level1/exp/desc.md"
+  },
+  "FftConv": {
+    "topics": [
+      "convolution",
+      "sequence"
+    ],
+    "check": "因果线性卷积需避免循环回绕，核对频域归一化、裁剪区间和直连项。",
+    "reference": "official-tasks/data/level4/fft_conv/desc.md"
+  },
+  "FlashAttentionScoreGradEnhance": {
+    "topics": [
+      "attention",
+      "reduction",
+      "cube"
+    ],
+    "check": "按 dQ、dK、dV 分别标记归约轴和所有权，复用前向统计量前核查含义。",
+    "reference": "official-tasks/data/level4/flash_attention_score_grad_enhance/desc.md"
+  },
+  "FusedCausalConv1d": {
+    "topics": [
+      "convolution",
+      "sequence",
+      "fusion"
+    ],
+    "check": "区分序列边界、缓存命中与新 token 的历史状态，验证最终缓存写回。",
+    "reference": "official-tasks/data/level4/fused_causal_conv1d/desc.md"
+  },
+  "GQA": {
+    "topics": [
+      "attention",
+      "cube",
+      "norm-softmax"
+    ],
+    "check": "恢复 query 头到 KV 头的映射，分别计算不同头数下的读取次数。",
+    "reference": "official-tasks/data/level4/gqa/desc.md"
+  },
+  "Gather": {
+    "topics": [
+      "indexing",
+      "layout"
+    ],
+    "check": "按 dim 替换输入坐标，保持其他坐标，核对 index dtype 和合法域。",
+    "reference": "official-tasks/data/level2/gather/desc.md"
+  },
+  "Gcd": {
+    "topics": [
+      "elementwise"
+    ],
+    "check": "逐元素核对零、负数和有符号最小值的绝对值溢出，评估迭代次数尾差。",
+    "reference": "official-tasks/data/level2/gcd/desc.md"
+  },
+  "GridSampler3D": {
+    "topics": [
+      "image",
+      "indexing"
+    ],
+    "check": "按 xyz 到实际布局的映射检查 align_corners、插值权重和越界模式。",
+    "reference": "official-tasks/data/level2/grid_sampler_3d/desc.md"
+  },
+  "GroupedMatmul": {
+    "topics": [
+      "cube"
+    ],
+    "check": "group_list 表示长度还是累计边界？核对空组、各组 M 和权重起点。",
+    "reference": "official-tasks/data/level3/grouped_matmul/desc.md"
+  },
+  "GroupedMatmulSwigluQuant": {
+    "topics": [
+      "cube",
+      "quantization",
+      "elementwise",
+      "fusion"
+    ],
+    "check": "核实组边界、门控两半位置及各组尺度广播，统计跨组尾块。",
+    "reference": "official-tasks/data/level4/grouped_matmul_swiglu_quant/desc.md"
+  },
+  "ImageResizeNormalize": {
+    "topics": [
+      "image",
+      "elementwise",
+      "fusion"
+    ],
+    "check": "核实采样中心、插值后归一化顺序和通道参数广播。",
+    "reference": "official-tasks/data/level2/image_resize_normalize/desc.md"
+  },
+  "KimiDeltaAttention": {
+    "topics": [
+      "sequence",
+      "attention"
+    ],
+    "check": "还原块内更新与块间状态的顺序，确认是否存在归一化注意力。",
+    "reference": "official-tasks/data/level5/kimi_delta_attention/desc.md"
+  },
+  "KvCacheAppend": {
+    "topics": [
+      "kv-cache",
+      "indexing"
+    ],
+    "check": "从逻辑 token 映射到物理缓存槽，核对历史位置、写入冲突和 K/V 布局。",
+    "reference": "official-tasks/data/level3/kv_cache_append/desc.md"
+  },
+  "LSTM": {
+    "topics": [
+      "sequence",
+      "cube",
+      "elementwise"
+    ],
+    "check": "恢复门排列和初始状态，区分序列输出、最终 hidden 与 cell。",
+    "reference": "official-tasks/data/level4/lstm/desc.md"
+  },
+  "LactTttChunk": {
+    "topics": [
+      "sequence",
+      "cube"
+    ],
+    "check": "逐 chunk 标注读取旧权重、产生输出和写入新状态的先后关系。",
+    "reference": "official-tasks/data/level5/lact_ttt_chunk/desc.md"
+  },
+  "LinearCrossEntropy": {
+    "topics": [
+      "cube",
+      "norm-softmax",
+      "reduction",
+      "fusion"
+    ],
+    "check": "分词表块累计 logsumexp，单独提取目标类别，检查忽略标签及输出需求。",
+    "reference": "official-tasks/data/level4/linear_cross_entropy/desc.md"
+  },
+  "MLA": {
+    "topics": [
+      "attention",
+      "cube"
+    ],
+    "check": "区分潜在表示与位置编码分支，核对打分维、值维和缩放。",
+    "reference": "official-tasks/data/level4/mla/desc.md"
+  },
+  "MhcPostGrad": {
+    "topics": [
+      "reduction",
+      "fusion"
+    ],
+    "check": "分别还原各个输入的梯度贡献以及共享中间量可复用范围。",
+    "reference": "official-tasks/data/level3/mhc_post_grad/desc.md"
+  },
+  "MhcSinkhorn": {
+    "topics": [
+      "norm-softmax",
+      "reduction"
+    ],
+    "check": "行列归一化交替，保持迭代次数、epsilon 位置与每步舍入。",
+    "reference": "official-tasks/data/level3/mhc_sinkhorn/desc.md"
+  },
+  "MlaProlog": {
+    "topics": [
+      "cube",
+      "layout",
+      "kv-cache",
+      "fusion"
+    ],
+    "check": "核实投影、位置旋转、缓存写回及多输出之间的依赖。",
+    "reference": "official-tasks/data/level4/mla_prolog/desc.md"
+  },
+  "MoeGatingTopKSoftmax": {
+    "topics": [
+      "moe",
+      "sorting",
+      "norm-softmax"
+    ],
+    "check": "先 Softmax 再 TopK，核查并列专家索引和输出精度，不能只比较概率。",
+    "reference": "official-tasks/data/level3/moe_gating_top_k_softmax/desc.md"
+  },
+  "MoeReRouting": {
+    "topics": [
+      "moe",
+      "layout",
+      "indexing"
+    ],
+    "check": "恢复来源卡、专家和 token 的排列，核对空专家与伴随数据。",
+    "reference": "official-tasks/data/level3/moe_re_routing/desc.md"
+  },
+  "NMS": {
+    "topics": [
+      "detection",
+      "sorting"
+    ],
+    "check": "检查分数相等、IoU 等于阈值、零面积框和空索引输出。",
+    "reference": "official-tasks/data/level3/nms/desc.md"
+  },
+  "Q4_0DequantMatmul": {
+    "topics": [
+      "quantization",
+      "cube"
+    ],
+    "check": "按 Q4_0 每组 32 个权重恢复半字节顺序、零点和尺度布局。",
+    "reference": "official-tasks/data/level3/q4_0_dequant_matmul/desc.md"
+  },
+  "QuantMatmul": {
+    "topics": [
+      "cube",
+      "quantization"
+    ],
+    "check": "区分整数累加、偏置与反量化的先后关系，核对最终 dtype。",
+    "reference": "official-tasks/data/level3/quant_matmul/desc.md"
+  },
+  "ROIAlign": {
+    "topics": [
+      "image",
+      "window-pooling"
+    ],
+    "check": "核对坐标偏移、采样率、空 ROI 和每个 bin 的分母。",
+    "reference": "official-tasks/data/level3/roi_align/desc.md"
+  },
+  "RmsNorm": {
+    "topics": [
+      "norm-softmax",
+      "reduction"
+    ],
+    "check": "保持平方和累加精度、epsilon 位置、权重和统计量输出。",
+    "reference": "official-tasks/data/level2/rms_norm/desc.md"
+  },
+  "Scatter": {
+    "topics": [
+      "indexing"
+    ],
+    "check": "区分覆盖与累加，查明重复索引的允许范围和未更新区域来源。",
+    "reference": "official-tasks/data/level2/scatter/desc.md"
+  },
+  "ScatterBlockUpdate": {
+    "topics": [
+      "indexing",
+      "layout"
+    ],
+    "check": "从块编号恢复物理范围，证明更新区间和保留区间不丢失。",
+    "reference": "official-tasks/data/level3/scatter_block_update/desc.md"
+  },
+  "SelectiveScan": {
+    "topics": [
+      "sequence",
+      "prefix-scan"
+    ],
+    "check": "按时间方向组合状态变换，核实初始状态及最后状态的输出。",
+    "reference": "official-tasks/data/level4/selective_scan/desc.md"
+  },
+  "Softmax": {
+    "topics": [
+      "norm-softmax",
+      "reduction"
+    ],
+    "check": "按指定轴恢复分母，核对非末轴布局和非有限值语义。",
+    "reference": "official-tasks/data/level2/softmax/desc.md"
+  },
+  "SparseFlashAttention": {
+    "topics": [
+      "attention",
+      "sparse",
+      "indexing"
+    ],
+    "check": "掩码与稀疏索引共同限定归一化域，核对尾块和空行。",
+    "reference": "official-tasks/data/level4/sparse_flash_attention/desc.md"
+  },
+  "SparseLightningIndexerGradKLLossEnhance": {
+    "topics": [
+      "sparse",
+      "attention",
+      "reduction"
+    ],
+    "check": "分开恢复 KL 项与索引器梯度的有效域，检查重复索引归并。",
+    "reference": "official-tasks/data/level5/sparse_lightning_indexer_grad_kl_loss_enhance/desc.md"
+  },
+  "StridedSlice": {
+    "topics": [
+      "layout",
+      "indexing"
+    ],
+    "check": "先规范化起止掩码和步长方向，再核实切片长度、秩变化与尾端。",
+    "reference": "official-tasks/data/level3/strided_slice/desc.md"
+  },
+  "SwiGlu": {
+    "topics": [
+      "elementwise",
+      "fusion"
+    ],
+    "check": "沿指定维拆分门控和数据，核对激活作用在哪一半。",
+    "reference": "official-tasks/data/level1/swi_glu/desc.md"
+  },
+  "TensorProgramVm": {
+    "topics": [
+      "interpreter"
+    ],
+    "check": "程序是动态输入。核对指令依赖、合法寄存器、覆盖与终止条件。",
+    "reference": "official-tasks/data/level5/tensor_program_vm/desc.md"
+  },
+  "TopK": {
+    "topics": [
+      "sorting"
+    ],
+    "check": "核对 largest、sorted、k 边界、相等值顺序与索引 dtype。",
+    "reference": "official-tasks/data/level3/top_k/desc.md"
+  },
+  "Transpose": {
+    "topics": [
+      "layout"
+    ],
+    "check": "从 perm 恢复输入到输出的双向坐标变换，处理单位维和非整块边界。",
+    "reference": "official-tasks/data/level3/transpose/desc.md"
+  },
+  "Unique": {
+    "topics": [
+      "sorting",
+      "indexing"
+    ],
+    "check": "区分稳定去重与排序去重，核对逆索引、计数和有效输出长度。",
+    "reference": "official-tasks/data/level3/unique/desc.md"
+  },
+  "UnsortedSegmentSum": {
+    "topics": [
+      "indexing",
+      "reduction"
+    ],
+    "check": "按段恢复归约域，核实空段、重复段及非法 ID 的约定。",
+    "reference": "official-tasks/data/level2/unsorted_segment_sum/desc.md"
+  },
+  "WeightQuantBatchMatmul": {
+    "topics": [
+      "cube",
+      "quantization"
+    ],
+    "check": "核实批维广播、权重量化分组、转置和偏置位置。",
+    "reference": "official-tasks/data/level3/weight_quant_batch_matmul/desc.md"
+  }
+}

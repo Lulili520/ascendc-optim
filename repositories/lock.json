@@ -1,0 +1,18 @@
+{
+  "cann-bench": {
+    "url": "https://gitcode.com/cann/cann-bench.git",
+    "commit": "9ca3928dc27143b2490d8be6d1ed2c14dbaae15b"
+  },
+  "cannbench-operator-solutions": {
+    "url": "https://github.com/ai-jiaqian/cannbench-operator-solutions.git",
+    "commit": "4b80f3051c309250acd7dc57afd0185a2b787e3f"
+  },
+  "aoa-cannbench-auto": {
+    "url": "https://gitcode.com/yan-wenshu/aoa-cannbench-auto.git",
+    "commit": "183e5c53ff93f1d2cd2eec75c243a9021eba6e68"
+  },
+  "cannbench-dsl": {
+    "url": "https://gitcode.com/PerrySkywalker/cannbench-dsl.git",
+    "commit": "294b61ebc1ab5f01d425518e7549df72bde9b3ef"
+  }
+}

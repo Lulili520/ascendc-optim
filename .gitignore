@@ -5,3 +5,17 @@ __pycache__/
 
 # Local CANNBench credentials
 /configure.sh
+
+# Independent upstream Git checkouts, experiment logs and local runtimes
+/repositories/*/
+/runs/
+/.venv*/
+/.cache/
+/.pytest_cache/
+/.ruff_cache/
+/memory/*
+!/memory/README.md
+!/memory/checks.json
+
+# Historical development patch superseded by the integrated device code
+/ports/910b2c/device.patch

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenRSI · 算子时延监控</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#182946;font:14px/1.55 Inter,"Segoe UI",Arial,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main,header{max-width:1440px;margin:auto;padding:0 3%}nav{background:#142644;color:#fff}
+header,.bar,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{min-height:64px;padding-block:10px}.brand{font-size:20px;font-weight:700;letter-spacing:-.5px;display:flex;align-items:center;gap:11px}
+.brand span{color:#a8bad8;font-size:13px;font-weight:400;letter-spacing:1px;border-left:1px solid #475779;padding-left:14px}
+#sync{color:#bdcde6;font-size:13px}#sync:before,.dot{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 7px 1px 0}
+#sync.ok:before{background:#45dbb2}#sync.err{color:#ffc579}
+h1,h2,h3,p{margin:0}h1{font-size:24px;letter-spacing:-.7px}h2{font-size:22px;overflow-wrap:anywhere}h3{font-size:16px}.muted,small,p{color:#687995;font-size:13px}
+#run{margin:23px 0 15px}#runname{font:13px monospace;color:#61718b}#state{padding:4px 11px;border-radius:6px;background:#e6ebf3;font-size:13px}
+#stats,.box{border:1px solid #dfe5ef;background:white;border-radius:13px;box-shadow:0 2px 4px #1e3c6610;overflow:hidden}
+#stats{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;padding:18px 0;margin-bottom:18px}
+.stat{padding:0 22px;border-left:1px solid #e7ebf1;color:#62748e;font-size:13px}.stat:first-child{border:0}
+.num{display:block;font-size:26px;font-weight:650;color:#172949;line-height:1.35;margin-top:3px}.num small{font-size:16px;font-weight:400}
+progress{width:100%;height:6px;border:0;border-radius:6px;overflow:hidden;display:block;margin-top:6px;accent-color:#365df6;background:#e9effb}progress::-webkit-progress-bar{background:#e9effb}progress::-webkit-progress-value{background:#365df6;border-radius:5px}
+.layout{display:grid;grid-template-columns:minmax(290px,26%) minmax(0,1fr);gap:18px;align-items:start;margin-bottom:40px}
+.pad{padding:18px 21px}.tools{padding:17px}.tools .bar{margin-bottom:12px}
+button,input,select{font:inherit;color:inherit;border:1px solid #dbe2ee;border-radius:7px;background:#fff;padding:7px 10px;min-width:0}select,button{cursor:pointer}input{width:100%;background:#f8fafe}#filter{font-size:13px;padding:5px 7px}
+#list{height:calc(100vh - 404px);min-height:400px;overflow:auto}#list button{border:0;border-radius:0;border-top:1px solid #edf0f5;width:100%;text-align:left;padding:13px 17px}
+#list button:hover,tr:hover{background:#f7f9ff}#list button[aria-pressed=true]{background:#edf3ff;box-shadow:inset 3px 0 #365df6;color:#254bd1}
+strong{overflow-wrap:anywhere;font-size:15px}#list .line{margin-top:5px;font-size:12px;color:#657895;gap:5px}
+#list b{font-size:14px}.good,.accept,.done{color:#00866c}.bad,.blocked,.invalid,.build_failed,.precision_failed,.implementation_invalid{color:#bb501b}.running{color:#325beb}.queued{color:#9ca9ba}
+#numbers{display:flex;gap:5%;margin:18px 0 15px;border-top:1px solid #e7ecf4;padding-top:15px;flex-wrap:wrap}#numbers .num{font-size:23px}
+#legend{font-size:12px;color:#657895;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+#legend i{display:inline-block;width:20px;vertical-align:middle;margin-right:6px;border-top:2px dashed #96a4bb}#legend .blue{border-top:3px solid #365df6}
+.scroll{overflow:auto}#plot svg{width:100%;display:block;min-width:610px}text{font:13px Arial,"Noto Sans CJK SC",sans-serif;fill:#6b7e9a}#plot circle{cursor:crosshair}
+#records{margin-top:16px}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px}th,td{text-align:right;padding:10px 12px;border-top:1px solid #edf0f5}th{font-weight:500;background:#f6f8fc;color:#586d8c}td:first-child,th:first-child{padding-left:20px;text-align:left}td:nth-child(2),th:nth-child(2){text-align:left}
+details{white-space:normal}summary{cursor:pointer;white-space:nowrap}details span{display:block;width:220px;overflow-wrap:anywhere;color:#536483;margin-top:6px}
+#empty{padding:65px 20px;text-align:center;color:#71839f}
+@media(max-width:930px){.layout{grid-template-columns:minmax(0,1fr)}#list{min-height:0;height:165px}.stat{padding:0 12px}.tools{display:flex;gap:10px}.tools .bar{margin:0;flex-wrap:nowrap;white-space:nowrap}.brand span{display:none}}
+@media(max-width:640px){#stats{grid-template-columns:repeat(3,1fr);row-gap:15px}.stat:first-child{grid-column:span 2}.num,#numbers .num{font-size:20px}.pad{padding:14px}.tools{flex-wrap:wrap}.tools .bar{width:100%}#numbers{display:grid;grid-template-columns:1fr 1fr;gap:10px}#run{margin-top:15px}h1{font-size:21px}}
+</style>
+<nav><header><div class="brand"><svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="8" fill="#416cff"/><path d="M6 20L13 11L17 16L24 7M17 7H24V14" fill="none" stroke="white" stroke-width="2.5"/></svg>OpenRSI <span>ASCEND 910B2C</span></div><div id="sync" role="status">读取实验记录中…</div></header></nav>
+<main><div class="bar" id="run"><div class="bar"><h1>算子时延监控</h1><span id="state"></span></div><span id="runname"></span></div>
+<section id="stats"></section>
+<div class="layout">
+<aside class="box"><div class="tools"><div class="bar"><h3 id="count">算子列表</h3><select id="filter" aria-label="状态筛选"><option value="">全部状态</option><option value="data">有实测候选</option><option value="running">运行中</option><option value="paused">已暂停</option><option value="done">已完成</option><option value="queued">排队中</option><option value="error">异常</option></select></div><input type="search" id="search" placeholder="搜索算子名称" aria-label="搜索算子"></div><div id="list"></div></aside>
+<div><section class="box pad"><div class="bar"><div><h2 id="op"></h2><p id="subtitle"></p></div><select id="mode" aria-label="时延指标"></select></div>
+<div id="numbers"></div><div id="legend"><span><i class="blue"></i>保留版本</span><span><span class="dot" style="color:#ea8425"></span>未采纳候选</span><span><i></i>本代起点</span><span>时延 / μs　越低越好</span></div>
+<div class="scroll" id="plot"></div><div id="empty"></div></section>
+<section id="records" class="box"><div class="bar pad"><h3>逐轮测量记录</h3><small>单位 μs　·　展开结果查看假设或失败信息</small></div><div class="scroll"><table id="detail"></table></div>
+<p class="pad">单例取 5 次调用总时延的中位数，综合值取 5 个代表例的几何平均。橙色标出回退超限用例。未测轮次沿用保留版本，编译修复不增加规划轮次。</p></section></div>
+</div></main>
+<script>
+const initial=__DATA__, $=id=>document.getElementById(id)
+const fmt=x=>Number.isFinite(x)?x.toFixed(2):'—'
+const gm=obj=>Math.exp(Object.values(obj).reduce((s,x)=>s+Math.log(x),0)/Object.keys(obj).length)
+const gain=o=>o.rows.length?100*(1-gm(o.rows.at(-1).best)/gm(o.rows[0].best)):0
+const labels={done:'已完成',queued:'排队中',paused:'已暂停',unknown:'状态未知',blocked:'受阻',invalid:'证据异常',running:'运行中',accept:'采纳',no_improvement:'未采纳',baseline:'初始',build_failed:'编译失败',precision_failed:'精度失败',no_strategy:'空策略',planning_invalid:'规划未通过',implementation_invalid:'实施未通过',implementation_failed:'实施失败'}
+const label=r=>r.round?'R'+r.round+(r.repair?' 修'+r.repair:''):'初始'
+const metric=(title,value,cls='')=>'<div><small>'+title+'</small><span class="num '+cls+'">'+value+'</span></div>'
+const change=n=>Math.abs(n)<.005?'0.00%':(n>0?'↓ ':'↑ ')+fmt(Math.abs(n))+'%'
+let data,current
+function render(d){
+ const previous=current
+ data=d
+ const all=d.ops,rows=all.flatMap(o=>o.rows),count=all.reduce((sum,o)=>sum+o.rounds,0),budget=all.length*d.limit
+ all.sort((a,b)=>Number(b.status==='running')-Number(a.status==='running')||Number(!!b.rounds)-Number(!!a.rounds)||gain(b)-gain(a))
+ $('runname').textContent=d.run+' / '+d.generation
+ $('state').textContent=d.complete?'本代已完成':!all.length?'等待实验':d.running?'控制器运行中':d.running===false?'控制器已停止':'状态未知'
+ const stats=[['规划轮次',count+' <small>/ '+budget+'</small>'],['已完成算子',all.filter(o=>o.status==='done').length+' <small>/ '+all.length+'</small>'],['实测候选',rows.filter(r=>r.round&&Object.keys(r.measured).length).length],['采纳次数',rows.filter(r=>r.outcome==='accept').length],['提速算子',all.filter(o=>gain(o)>0).length]]
+ $('stats').innerHTML=stats.map(([k,v],i)=>'<div class="stat">'+metric(k,v,i===4?'good':'')+(i?'':'<progress value="'+count+'" max="'+(budget||1)+'"></progress>')+'</div>').join('')
+ list(previous)
+}
+function list(previous){
+ const q=$('search').value.trim().toLowerCase(),f=$('filter').value
+ const ops=data.ops.filter(o=>o.name.toLowerCase().includes(q)&&(!f||(f==='data'?o.rows.some(r=>r.round&&Object.keys(r.measured).length):f==='error'?['blocked','invalid'].includes(o.status):o.status===f)))
+ $('count').textContent='算子列表 · '+ops.length
+ const el=$('list'),scroll=el.scrollTop
+ const existing=new Map([...el.children].map(b=>[b.op,b]))
+ const visible=new Set(ops)
+ for(const b of existing.values())if(!visible.has(b.op))b.remove()
+ let index=0
+ for(const o of ops){
+  const cached=existing.get(o)
+  if(cached){
+   if(el.children[index]!==cached)el.insertBefore(cached,el.children[index]||null)
+   index++;continue
+  }
+  const b=document.createElement('button')
+  b.op=o
+  b.innerHTML='<div class="bar"><strong></strong><b class="good">'+(o.rounds?change(gain(o)):o.rows.length?fmt(gm(o.rows[0].best))+' μs':'')+'</b></div><div class="line"><span><span class="dot"></span></span><span>'+o.rounds+' / '+data.limit+' 轮</span></div>'
+  b.querySelector('strong').textContent=o.name
+  const s=b.querySelector('.line span')
+  s.className=o.status;s.append(o.stage||labels[o.status]||'未知')
+  b.onclick=()=>select(o);el.insertBefore(b,el.children[index++]||null)
+ }
+ el.scrollTop=scroll
+ const selected=ops.find(o=>o.name===current?.name)||ops[0]
+ if(!previous||previous!==selected)select(selected)
+}
+function select(o){
+ const old=current?.name===o?.name?$('mode').value:'all'
+ current=o
+ for(const b of $('list').children)b.setAttribute('aria-pressed',b.querySelector('strong').textContent===o?.name)
+ $('op').textContent=o?.name||''
+ $('subtitle').textContent=o?(o.stage||labels[o.status]||'')+(!o.rounds&&o.rows.length?'　·　仅基线':'')+(o.card!=null?'　·　NPU '+o.card:'')+'　·　已记录 '+o.rounds+' 轮':''
+ const empty=!o?.rows.length
+ for(const id of ['numbers','mode','plot','legend','records'])$(id).style.display=empty?'none':''
+ $('empty').hidden=!empty
+ $('empty').textContent=!o?(data.ops.length?'没有匹配的算子':'等待调度记录'):o.status==='invalid'?'无法核对测量记录':'等待本代初始时延'
+ if(empty)return
+ const keys=Object.keys(o.rows[0].best)
+ $('mode').replaceChildren(new Option('5 例几何平均','all'),...keys.map(k=>new Option('用例 '+k,k)))
+ if(keys.includes(old))$('mode').value=old
+ draw()
+}
+function draw(){
+ const rows=current.rows,m=$('mode').value,v=obj=>m==='all'?gm(obj):obj[m],start=v(rows[0].best),end=v(rows.at(-1).best)
+ const val=x=>fmt(x)+' <small>μs</small>'
+ $('numbers').innerHTML=metric('本代起点',val(start))+metric('当前保留',val(end))+metric('时延变化',change(100*(1-end/start)),end<=start?'good':'bad')+metric('加速比',(start/end).toFixed(3)+'×')
+ const values=rows.flatMap(r=>[v(r.best),v(r.measured)]).filter(Number.isFinite)
+ const min=Math.min(...values),max=Math.max(...values),span=Math.max(max-min,max*.02),lo=Math.max(0,min-span*.25),hi=max+span*.25
+ const w=Math.max(880,rows.length*74+110),x=i=>90+i*(w-150)/Math.max(1,rows.length-1),y=a=>18+213*(hi-a)/(hi-lo)
+ let svg='<svg role="img" aria-label="时延随轮次变化" viewBox="0 0 '+w+' 280" style="min-width:'+Math.max(600,rows.length*60)+'px">'
+ for(let i=0;i<=4;i++){
+  const z=lo+(hi-lo)*i/4
+  svg+='<path stroke="#e6ebf2" d="M68 '+y(z)+' H'+(w-24)+'"/><text x="59" y="'+(y(z)+4)+'" text-anchor="end">'+fmt(z)+'</text>'
+ }
+ const path='M'+x(0)+' '+y(start)+rows.slice(1).map((r,i)=>' H'+x(i+1)+' V'+y(v(r.best))).join('')
+ svg+='<path stroke="#96a4bb" stroke-dasharray="5 5" d="M68 '+y(start)+' H'+(w-24)+'"/><path fill="#365df6" fill-opacity=".055" d="'+path+' V231 H90 Z"/><path fill="none" stroke="#365df6" stroke-width="3" d="'+path+'"/>'
+ rows.forEach((r,i)=>{
+  const b=v(r.best),c=v(r.measured),has=Number.isFinite(c)
+  const point=(a,color,t,dy)=>'<circle cx="'+x(i)+'" cy="'+y(a)+'" r="5" fill="'+color+'" stroke="white" stroke-width="2"><title>'+label(r)+' '+t+' '+fmt(a)+' μs</title></circle>'+(dy?'<text style="fill:'+color+';font-weight:bold" text-anchor="middle" x="'+x(i)+'" y="'+(y(a)+dy)+'">'+fmt(a)+'</text>':'')
+  svg+='<text text-anchor="middle" x="'+x(i)+'" y="260">'+label(r)+'</text>'
+  if(has&&r.outcome!=='accept'&&i)svg+='<path stroke="#e9a259" stroke-dasharray="3 4" d="M'+x(i)+' '+y(b)+' V'+y(c)+'"/>'+point(c,'#d47015','未采纳',c>=b?-12:22)
+  svg+=point(b,'#365df6','保留',!i||r.outcome==='accept'||i===rows.length-1?(c<b?-12:22):0)
+ })
+ $('plot').innerHTML=svg+'</svg>'
+ const keys=Object.keys(rows[0].best)
+ $('detail').innerHTML='<thead><tr><th>轮次</th><th>结果</th>'+keys.map(k=>'<th>用例 '+k+'</th>').join('')+'<th>综合候选</th><th>综合保留</th></tr></thead><tbody></tbody>'
+ const body=$('detail').tBodies[0]
+ for(const r of rows){
+  const tr=body.insertRow()
+  tr.insertCell().textContent=label(r)
+  const result=tr.insertCell()
+  result.className=r.outcome
+  result.textContent=labels[r.outcome]||'无测量'
+  if(r.note){
+   const detail=document.createElement('details'),summary=document.createElement('summary'),note=document.createElement('span')
+   summary.textContent=result.textContent;note.textContent=r.note;detail.append(summary,note);result.replaceChildren(detail)
+  }
+  for(const k of keys){
+   const td=tr.insertCell()
+   td.textContent=fmt(r.measured[k])
+   if(r.regressions?.includes(+k))td.className='bad'
+   if(r.repeat?.[k])td.append(document.createElement('br'),'复测 '+fmt(r.repeat[k]))
+  }
+  tr.insertCell().textContent=fmt(gm(r.measured))
+  tr.insertCell().innerHTML='<b>'+fmt(gm(r.best))+'</b>'
+ }
+}
+$('mode').onchange=draw
+$('search').oninput=$('filter').onchange=()=>{if(data)list()}
+function sync(text,ok=true){
+ $('sync').className=ok?'ok':'err'
+ $('sync').textContent=text+'　·　'+new Date().toLocaleTimeString('zh-CN',{hour12:false})
+}
+function patch(update){
+ const changes=new Map(update.ops.map(o=>[o.name,o]))
+ const ops=data.ops.map(old=>{
+  if(!changes.has(old.name))return old
+  const {offset,...op}=changes.get(old.name)
+  if(offset>old.rows.length)throw Error('Missing rows')
+  op.rows=old.rows.slice(0,offset).concat(op.rows)
+  return op
+ })
+ render({...update,ops})
+}
+function connect(cursor){
+ if(!window.EventSource)return fallback()
+ const events=new EventSource('/api/events?since='+encodeURIComponent(cursor))
+ let watchdog
+ function active(){
+  clearTimeout(watchdog)
+  watchdog=setTimeout(()=>{events.close();fallback()},35000)
+  sync('实时连接正常')
+ }
+ active()
+ sync('正在连接实时数据')
+ for(const type of ['ready','heartbeat','delta','snapshot']){
+  events.addEventListener(type,e=>{
+   try{
+    if(type==='snapshot')render(JSON.parse(e.data))
+    if(type==='delta')patch(JSON.parse(e.data))
+    active()
+   }catch{
+    clearTimeout(watchdog);events.close();fallback()
+   }
+  })
+ }
+ events.onerror=()=>sync('连接中断，正在重连',false)
+}
+async function fallback(){
+ let cursor=''
+ try{
+  const res=await fetch('/api/status',{signal:AbortSignal.timeout(15000)})
+  if(!res.ok)throw Error()
+  render(await res.json())
+  cursor=res.headers.get('X-Event-Cursor')||''
+  sync('已同步，正在恢复实时连接')
+ }catch{sync('同步失败，保留已有记录',false)}
+ setTimeout(()=>connect(cursor),10000)
+}
+render(initial)
+if(initial.cursor)connect(initial.cursor)
+else $('sync').textContent='离线快照　·　'+initial.time
+</script></html>

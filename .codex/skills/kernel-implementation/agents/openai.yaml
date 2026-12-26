@@ -1,4 +1,0 @@
-interface:
-  display_name: "Kernel Implementation"
-  short_description: "忠实实施一个冻结的 AscendC 源码策略"
-  default_prompt: "使用 $kernel-implementation 在 child 工作版本中实施唯一 strategy，生成 implementation.json 并校验源码变化；不重新诊断或运行门禁。"

@@ -1,0 +1,51 @@
+{
+  "version": "3.0.0",
+  "modules": {
+    "contract": {
+      "abi": "api/abi.md",
+      "queue": "api/queue.md",
+      "sdk-check": "api/sdk-check.md",
+      "transfer": "api/transfer.md",
+      "vector": "api/vector.md",
+      "compatibility": "hardware/dav-2201/compatibility.md",
+      "lifetime": "optimization/lifetime.md",
+      "numerics": "semantics/numerics.md"
+    },
+    "method": {
+      "attention": "algorithm/attention.md",
+      "convolution": "algorithm/convolution.md",
+      "cube": "algorithm/cube.md",
+      "detection": "algorithm/detection.md",
+      "elementwise": "algorithm/elementwise.md",
+      "embedding": "algorithm/embedding.md",
+      "fusion": "algorithm/fusion.md",
+      "image": "algorithm/image.md",
+      "indexing": "algorithm/indexing.md",
+      "interpreter": "algorithm/interpreter.md",
+      "kv-cache": "algorithm/kv-cache.md",
+      "layout": "algorithm/layout.md",
+      "moe": "algorithm/moe.md",
+      "norm-softmax": "algorithm/norm-softmax.md",
+      "prefix-scan": "algorithm/prefix-scan.md",
+      "quantization": "algorithm/quantization.md",
+      "reduction": "algorithm/reduction.md",
+      "sequence": "algorithm/sequence.md",
+      "sorting": "algorithm/sorting.md",
+      "sparse": "algorithm/sparse.md",
+      "window-pooling": "algorithm/window-pooling.md",
+      "residency": "optimization/residency.md",
+      "tiling": "optimization/tiling.md",
+      "cost-model": "performance/cost-model.md",
+      "contention": "optimization/contention.md",
+      "taxonomy": "optimization/taxonomy.json"
+    },
+    "diagnostic": {
+      "bottleneck": "performance/bottleneck.md"
+    }
+  },
+  "profiles": {
+    "dav-2201": "hardware/dav-2201/architecture-knowledge.md"
+  },
+  "diagnosis": "diagnosis/implementation-diagnosis.md",
+  "operators": "semantics/operators.json"
+}

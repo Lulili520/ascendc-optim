@@ -1,0 +1,4 @@
+interface:
+  display_name: "CANNBench 精度复核"
+  short_description: "复核 Direct Launch 原始输入、Golden 与精度证据"
+  default_prompt: "使用 $kernel-precision 核对指定用例的精度报告和关联日志。"

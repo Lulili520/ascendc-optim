@@ -1,0 +1,1716 @@
+{
+  "date": "2026-12-16",
+  "site_version": "2.1.1",
+  "website": "https://cannbench.com/api/benchmarks/official-tasks",
+  "archive": "https://cannbench.com/api/benchmarks/official-tasks/reference",
+  "archive_sha256": "eed10f854a5281a96d4c70875d824d93f2d3d7a995b5f94a1df0fa325a7e96b3",
+  "git_tag": "v2.1.1",
+  "git_internal_tasks_version": "2.1.0",
+  "sources": [
+    {
+      "directory": "cann-bench",
+      "repository": "https://gitcode.com/cann/cann-bench",
+      "commit": "9ca3928dc27143b2490d8be6d1ed2c14dbaae15b",
+      "title": "cann-bench"
+    },
+    {
+      "directory": "ascendc/community/jiaqian",
+      "repository": "https://github.com/ai-jiaqian/cannbench-operator-solutions",
+      "commit": "4b80f3051c309250acd7dc57afd0185a2b787e3f",
+      "title": "ai-jiaqian"
+    },
+    {
+      "directory": "ascendc/community/mla",
+      "repository": "https://github.com/s0ngY0ung/cann-op-agent-mla-ascendc",
+      "commit": "747806330ed9b65119b6085eeaed704561dbec9a",
+      "title": "cann-op-agent-mla-ascendc"
+    },
+    {
+      "directory": "ascendc/cann/ops-cv",
+      "repository": "https://gitcode.com/cann/ops-cv",
+      "commit": "10845bd9024b98adf295e96c004339b683c5095f",
+      "title": "ops-cv"
+    },
+    {
+      "directory": "ascendc/cann/ops-transformer",
+      "repository": "https://gitcode.com/cann/ops-transformer",
+      "commit": "bc1de1b0029008f3580df78fe257f03ca1180ed9",
+      "title": "ops-transformer"
+    },
+    {
+      "directory": "ascendc/cann/ops-nn",
+      "repository": "https://gitcode.com/cann/ops-nn",
+      "commit": "ac13fdfb1b3e138d7f3f218c8aa14c99f2ab80c8",
+      "title": "ops-nn"
+    },
+    {
+      "directory": "ascendc/cann/ops-fft",
+      "repository": "https://gitcode.com/cann/ops-fft",
+      "commit": "dd39fb70e1c7618e2c8598e8f4fb277b8f1a9c5c",
+      "title": "ops-fft"
+    },
+    {
+      "directory": "ascendc/cann/ops-math",
+      "repository": "https://gitcode.com/cann/ops-math",
+      "commit": "30e83887638d88056b6a4162c71292bcd699a348",
+      "title": "ops-math"
+    }
+  ],
+  "stats": {
+    "operators": 60,
+    "cases": 1200,
+    "cann_related": 51,
+    "parts_only": 6,
+    "no_match": [
+      "Q4_0DequantMatmul",
+      "LactTttChunk",
+      "TensorProgramVm"
+    ],
+    "legacy": 39,
+    "different_golden": 20,
+    "different_cases_yaml": 19
+  },
+  "operators": [
+    {
+      "operator": "Exp",
+      "id": "exp",
+      "level": "L1",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level1/exp",
+      "reference_golden_sha256": "3549ad7ddd315c58d6c4ab4a526ffd802c168ce61b4396a62aefc63aed1c27f3",
+      "git_task": "cann-bench/tasks/level1/exp",
+      "git_golden_sha256": "3549ad7ddd315c58d6c4ab4a526ffd802c168ce61b4396a62aefc63aed1c27f3",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-math/math/exp",
+          "op_host": "ascendc/cann/ops-math/math/exp/op_host",
+          "op_kernel": "ascendc/cann/ops-math/math/exp/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/exp",
+        "version": "1.1.2",
+        "job": "job_6d4250ef548d",
+        "source": "ascendc/community/jiaqian/operators/exp/csrc/ops/exp",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "SwiGlu",
+      "id": "swi_glu",
+      "level": "L1",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level1/swi_glu",
+      "reference_golden_sha256": "3417cc27927f4e64f07b800ea06e857e03eedd08e442f3840598296658a8d8a3",
+      "git_task": "cann-bench/tasks/level1/swi_glu",
+      "git_golden_sha256": "3417cc27927f4e64f07b800ea06e857e03eedd08e442f3840598296658a8d8a3",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/activation/swi_glu",
+          "op_host": "ascendc/cann/ops-nn/activation/swi_glu/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/activation/swi_glu/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/swiglu",
+        "version": "1.1.1",
+        "job": "job_26536843a4af",
+        "source": "ascendc/community/jiaqian/operators/swiglu/csrc/ops/swi_glu",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "ApplyRotaryPosEmb",
+      "id": "apply_rotary_pos_emb",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/apply_rotary_pos_emb",
+      "reference_golden_sha256": "1ca6534ef87e89bdbee87844866188e3d1bbb1fcd338e8ada7c0cdc4d7162f7a",
+      "git_task": "cann-bench/tasks/level2/apply_rotary_pos_emb",
+      "git_golden_sha256": "1ca6534ef87e89bdbee87844866188e3d1bbb1fcd338e8ada7c0cdc4d7162f7a",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/posembedding/apply_rotary_pos_emb",
+          "op_host": "ascendc/cann/ops-transformer/posembedding/apply_rotary_pos_emb/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/posembedding/apply_rotary_pos_emb/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/applyrotaryposemb",
+        "version": "1.1.2",
+        "job": "job_e774c38307d7",
+        "source": "ascendc/community/jiaqian/operators/applyrotaryposemb/csrc/ops/apply_rotary_pos_emb",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "ArgMax",
+      "id": "arg_max",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/arg_max",
+      "reference_golden_sha256": "9401e83bc907acea64c1093e18de307ee415b04e3b4dfac4622c6586e506b00c",
+      "git_task": "cann-bench/tasks/level2/arg_max",
+      "git_golden_sha256": "9401e83bc907acea64c1093e18de307ee415b04e3b4dfac4622c6586e506b00c",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-math/math/arg_max_v2",
+          "op_host": "ascendc/cann/ops-math/math/arg_max_v2/op_host",
+          "op_kernel": "ascendc/cann/ops-math/math/arg_max_v2/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/argmax",
+        "version": "1.1.2",
+        "job": "job_9c2a91ed3c14",
+        "source": "ascendc/community/jiaqian/operators/argmax/csrc/ops/arg_max",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "CrossEntropyLoss",
+      "id": "cross_entropy_loss",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/cross_entropy_loss",
+      "reference_golden_sha256": "4210a5aff1cc7da2f747e6cbd59c730a77ce225a51741a95ccd25cb6bd842ede",
+      "git_task": "cann-bench/tasks/level2/cross_entropy_loss",
+      "git_golden_sha256": "4210a5aff1cc7da2f747e6cbd59c730a77ce225a51741a95ccd25cb6bd842ede",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/loss/cross_entropy_loss",
+          "op_host": "ascendc/cann/ops-nn/loss/cross_entropy_loss/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/loss/cross_entropy_loss/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/crossentropyloss",
+        "version": "1.1.2",
+        "job": "job_332127342253",
+        "source": "ascendc/community/jiaqian/operators/crossentropyloss/csrc/ops/cross_entropy_loss",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "Cummin",
+      "id": "cummin",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/cummin",
+      "reference_golden_sha256": "16c789abbaf63c0c626a60e0f3a2ff76c3f24d4a9f24c19c1b196e6d874049a7",
+      "git_task": "cann-bench/tasks/level2/cummin",
+      "git_golden_sha256": "16c789abbaf63c0c626a60e0f3a2ff76c3f24d4a9f24c19c1b196e6d874049a7",
+      "golden_equal": true,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-math/math/cummin",
+          "op_host": "ascendc/cann/ops-math/math/cummin/op_host",
+          "op_kernel": "ascendc/cann/ops-math/math/cummin/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/cummin",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/cummin/csrc/ops/cummin",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "DynamicQuant",
+      "id": "dynamic_quant",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/dynamic_quant",
+      "reference_golden_sha256": "5a5a9a5cc2d483e14abd73c4a56047010dc59ccf67b18011b871158716e1fdfc",
+      "git_task": "cann-bench/tasks/level2/dynamic_quant",
+      "git_golden_sha256": "5a5a9a5cc2d483e14abd73c4a56047010dc59ccf67b18011b871158716e1fdfc",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/quant/dynamic_quant",
+          "op_host": "ascendc/cann/ops-nn/quant/dynamic_quant/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/quant/dynamic_quant/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/dynamicquant",
+        "version": "1.1.2",
+        "job": "job_a8ed2ca8e06d",
+        "source": "ascendc/community/jiaqian/operators/dynamicquant/csrc/ops/dynamic_quant",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "Gather",
+      "id": "gather",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/gather",
+      "reference_golden_sha256": "0da274cd2b668ce9728e3fab5215299a46e0c148028b55526588887b8c6f62fa",
+      "git_task": "cann-bench/tasks/level2/gather",
+      "git_golden_sha256": "0da274cd2b668ce9728e3fab5215299a46e0c148028b55526588887b8c6f62fa",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/index/gather_elements_v2",
+          "op_host": "ascendc/cann/ops-nn/index/gather_elements_v2/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/index/gather_elements_v2/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/gather",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/gather/csrc/ops/gather",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "Gcd",
+      "id": "gcd",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/gcd",
+      "reference_golden_sha256": "d43eb59f0bf51861c2470b32da2133846afab4a60cfefa9539aaa985dbde3db0",
+      "git_task": "cann-bench/tasks/level2/gcd",
+      "git_golden_sha256": "a3618f46bc9b76b4fa5abc29201255a51f74ec7c0747189bfa31d9ced6357505",
+      "golden_equal": false,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-math/math/gcd",
+          "op_host": "ascendc/cann/ops-math/math/gcd/op_host",
+          "op_kernel": "ascendc/cann/ops-math/math/gcd/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/gcd",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/gcd/csrc/ops/gcd",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "GridSampler3D",
+      "id": "grid_sampler_3d",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/grid_sampler_3d",
+      "reference_golden_sha256": "0937fca42db07345f0925cb1e6414857e520f508a4ccbcd6d9d82cec7275d8bc",
+      "git_task": "cann-bench/tasks/level2/grid_sampler_3d",
+      "git_golden_sha256": "0937fca42db07345f0925cb1e6414857e520f508a4ccbcd6d9d82cec7275d8bc",
+      "golden_equal": true,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-cv/image/grid_sample",
+          "op_host": "ascendc/cann/ops-cv/image/grid_sample/op_host",
+          "op_kernel": "ascendc/cann/ops-cv/image/grid_sample/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/gridsampler3d",
+        "version": "1.1.2",
+        "job": "job_1a60b247be41",
+        "source": "ascendc/community/jiaqian/operators/gridsampler3d/csrc/ops/grid_sampler_3d",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "ImageResizeNormalize",
+      "id": "image_resize_normalize",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/image_resize_normalize",
+      "reference_golden_sha256": "a76677e173f43c4493943991c2c4d81d893e77500baa373973d569e81cc0aad0",
+      "git_task": "cann-bench/tasks/level2/image_resize_normalize",
+      "git_golden_sha256": "6daed26c5184d2686cf5518a3eb023fe7e970d1d0ad309ddedddad69ec926d43",
+      "golden_equal": false,
+      "cases_yaml_equal": true,
+      "cann_class": "部分计算",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-cv/image/resize_bilinear_v2",
+          "op_host": "ascendc/cann/ops-cv/image/resize_bilinear_v2/op_host",
+          "op_kernel": "ascendc/cann/ops-cv/image/resize_bilinear_v2/op_kernel"
+        }
+      ],
+      "comment": "仅双线性插值",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "RmsNorm",
+      "id": "rms_norm",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/rms_norm",
+      "reference_golden_sha256": "b94b1eb9d0606b1e1bfbe52ef758fd9a15618516619c4ce901e2325e33119860",
+      "git_task": "cann-bench/tasks/level2/rms_norm",
+      "git_golden_sha256": "b94b1eb9d0606b1e1bfbe52ef758fd9a15618516619c4ce901e2325e33119860",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/norm/rms_norm",
+          "op_host": "ascendc/cann/ops-nn/norm/rms_norm/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/norm/rms_norm/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/rmsnorm",
+        "version": "1.1.2",
+        "job": "job_5a8dbd34f4ed",
+        "source": "ascendc/community/jiaqian/operators/rmsnorm/csrc/ops/rms_norm",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "Scatter",
+      "id": "scatter",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/scatter",
+      "reference_golden_sha256": "f7df2d2f3042b6c064d269d8867d6e75c3d2ad41aaf5cdb628c1b7929c4f6b37",
+      "git_task": "cann-bench/tasks/level2/scatter",
+      "git_golden_sha256": "f7df2d2f3042b6c064d269d8867d6e75c3d2ad41aaf5cdb628c1b7929c4f6b37",
+      "golden_equal": true,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/index/scatter_elements_v2",
+          "op_host": "ascendc/cann/ops-nn/index/scatter_elements_v2/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/index/scatter_elements_v2/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/scatter",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/scatter/csrc/ops/scatter",
+        "files": 5
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "Softmax",
+      "id": "softmax",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/softmax",
+      "reference_golden_sha256": "0e45afe95f5548d9fd8c14d1f99c7db734413458d720356a0fd646636f290966",
+      "git_task": "cann-bench/tasks/level2/softmax",
+      "git_golden_sha256": "0e45afe95f5548d9fd8c14d1f99c7db734413458d720356a0fd646636f290966",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/activation/softmax_v2",
+          "op_host": "ascendc/cann/ops-nn/activation/softmax_v2/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/activation/softmax_v2/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/softmax",
+        "version": "1.1.2",
+        "job": "job_d6a5240d0bd9",
+        "source": "ascendc/community/jiaqian/operators/softmax/csrc/ops/softmax",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "UnsortedSegmentSum",
+      "id": "unsorted_segment_sum",
+      "level": "L2",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level2/unsorted_segment_sum",
+      "reference_golden_sha256": "2da8ddf8359b687210c2117639bf97aecae32f2bdd81acba4a7a0248c69f5601",
+      "git_task": "cann-bench/tasks/level2/unsorted_segment_sum",
+      "git_golden_sha256": "2da8ddf8359b687210c2117639bf97aecae32f2bdd81acba4a7a0248c69f5601",
+      "golden_equal": true,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/index/unsorted_segment_sum",
+          "op_host": "ascendc/cann/ops-nn/index/unsorted_segment_sum/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/index/unsorted_segment_sum/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/unsortedsegmentsum",
+        "version": "1.1.2",
+        "job": "job_bca25b1a58b3",
+        "source": "ascendc/community/jiaqian/operators/unsortedsegmentsum/csrc/ops/unsorted_segment_sum",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "AddRmsNormDynamicQuant",
+      "id": "add_rms_norm_dynamic_quant",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/add_rms_norm_dynamic_quant",
+      "reference_golden_sha256": "649bc520120ebfe53e71070efe7e0501b30b637bef2c9337d327710cb06718b8",
+      "git_task": "cann-bench/tasks/level3/add_rms_norm_dynamic_quant",
+      "git_golden_sha256": "649bc520120ebfe53e71070efe7e0501b30b637bef2c9337d327710cb06718b8",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/norm/add_rms_norm_dynamic_quant",
+          "op_host": "ascendc/cann/ops-nn/norm/add_rms_norm_dynamic_quant/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/norm/add_rms_norm_dynamic_quant/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/addrmsnormdynamicquant",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/addrmsnormdynamicquant/csrc/ops/add_rms_norm_dynamic_quant",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "AggregateHidden",
+      "id": "aggregate_hidden",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/aggregate_hidden",
+      "reference_golden_sha256": "987ada83d5a630911fbc3ce663820d208abaf446cb8bab75cb2f975375844b94",
+      "git_task": "cann-bench/tasks/level3/aggregate_hidden",
+      "git_golden_sha256": "987ada83d5a630911fbc3ce663820d208abaf446cb8bab75cb2f975375844b94",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/masked_causal_conv1d",
+          "op_host": "ascendc/cann/ops-transformer/attention/masked_causal_conv1d/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/masked_causal_conv1d/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "AggregateHiddenGrad",
+      "id": "aggregate_hidden_grad",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/aggregate_hidden_grad",
+      "reference_golden_sha256": "ce706f1b97c8f1689c3180b16a812b00977d912d129ce24ef18203c378faf437",
+      "git_task": "cann-bench/tasks/level3/aggregate_hidden_grad",
+      "git_golden_sha256": "ce706f1b97c8f1689c3180b16a812b00977d912d129ce24ef18203c378faf437",
+      "golden_equal": true,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/masked_causal_conv1d_backward",
+          "op_host": "ascendc/cann/ops-transformer/attention/masked_causal_conv1d_backward/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/masked_causal_conv1d_backward/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "CategoricalEmbeddingBag",
+      "id": "categorical_embedding_bag",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/categorical_embedding_bag",
+      "reference_golden_sha256": "2bd260a699238a3b26245ee11bec2ad64bf6e637f1774a25c6b7c4ac986ff940",
+      "git_task": "cann-bench/tasks/level3/categorical_embedding_bag",
+      "git_golden_sha256": "2bd260a699238a3b26245ee11bec2ad64bf6e637f1774a25c6b7c4ac986ff940",
+      "golden_equal": true,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/index/embedding_bag",
+          "op_host": "ascendc/cann/ops-nn/index/embedding_bag/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/index/embedding_bag/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "Conv2D",
+      "id": "conv_2d",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/conv_2d",
+      "reference_golden_sha256": "16d5f2b225aeddf6e69f8012605b23290546577820ceb628e1fd79c16c0f1f81",
+      "git_task": "cann-bench/tasks/level3/conv_2d",
+      "git_golden_sha256": "dc451a1fb1094c9ec8cb2b055e93ecc9eb629f9558ee987926373c46f55acae9",
+      "golden_equal": false,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/conv/conv2d_v2",
+          "op_host": "ascendc/cann/ops-nn/conv/conv2d_v2/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/conv/conv2d_v2/op_kernel"
+        },
+        {
+          "dir": "ascendc/cann/ops-nn/conv/conv2d",
+          "op_host": "ascendc/cann/ops-nn/conv/conv2d/op_host",
+          "op_kernel": null
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/conv2d",
+        "version": "1.1.2",
+        "job": "job_a98a3d915037",
+        "source": "ascendc/community/jiaqian/operators/conv2d/csrc/ops/conv2d",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "Conv3DBackpropFilter",
+      "id": "conv_3d_backprop_filter",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/conv_3d_backprop_filter",
+      "reference_golden_sha256": "e0198ca577a8b86b0c896b65990329fe0d20c1c92f982460d73f1e7f6d0b1673",
+      "git_task": "cann-bench/tasks/level3/conv_3d_backprop_filter",
+      "git_golden_sha256": "e0198ca577a8b86b0c896b65990329fe0d20c1c92f982460d73f1e7f6d0b1673",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/conv/conv3d_backprop_filter_v2",
+          "op_host": "ascendc/cann/ops-nn/conv/conv3d_backprop_filter_v2/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/conv/conv3d_backprop_filter_v2/op_kernel"
+        },
+        {
+          "dir": "ascendc/cann/ops-nn/conv/conv3d_backprop_filter",
+          "op_host": "ascendc/cann/ops-nn/conv/conv3d_backprop_filter/op_host",
+          "op_kernel": null
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/conv3dbackpropfilter",
+        "version": "1.1.2",
+        "job": "job_bf895f9a1c66",
+        "source": "ascendc/community/jiaqian/operators/conv3dbackpropfilter/csrc/ops/conv_3d_backprop_filter",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "DepthwiseConv2D",
+      "id": "depthwise_conv_2d",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/depthwise_conv_2d",
+      "reference_golden_sha256": "8f51581e508ad524815bc9f6dc8777e173efe52386d7ce5165bfa2a284ac9719",
+      "git_task": "cann-bench/tasks/level3/depthwise_conv_2d",
+      "git_golden_sha256": "8f51581e508ad524815bc9f6dc8777e173efe52386d7ce5165bfa2a284ac9719",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/conv/depthwise_conv2d",
+          "op_host": "ascendc/cann/ops-nn/conv/depthwise_conv2d/op_host",
+          "op_kernel": null
+        },
+        {
+          "dir": "ascendc/cann/ops-nn/conv/conv2d_v2",
+          "op_host": "ascendc/cann/ops-nn/conv/conv2d_v2/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/conv/conv2d_v2/op_kernel"
+        }
+      ],
+      "comment": "深度卷积 Host 和 Conv2D V2 分组卷积参考",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/depthwiseconv2d",
+        "version": "1.1.2",
+        "job": "job_65fa5b855304",
+        "source": "ascendc/community/jiaqian/operators/depthwiseconv2d/csrc/ops/depthwise_conv_2d",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "DequantSwigluQuant",
+      "id": "dequant_swiglu_quant",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/dequant_swiglu_quant",
+      "reference_golden_sha256": "68dd2a3790e1d130d294a9b9c03e85b8ed94cdbcfc2d9e549521fb4b67cde889",
+      "git_task": "cann-bench/tasks/level3/dequant_swiglu_quant",
+      "git_golden_sha256": "68dd2a3790e1d130d294a9b9c03e85b8ed94cdbcfc2d9e549521fb4b67cde889",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/quant/dequant_swiglu_quant",
+          "op_host": "ascendc/cann/ops-nn/quant/dequant_swiglu_quant/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/quant/dequant_swiglu_quant/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/dequantswigluquant",
+        "version": "1.1.2",
+        "job": "job_426bfd3f1f36",
+        "source": "ascendc/community/jiaqian/operators/dequantswigluquant/csrc/ops/dequant_swiglu_quant",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "Dilation2D",
+      "id": "dilation_2d",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/dilation_2d",
+      "reference_golden_sha256": "ef6894d9d9717d352da301a3842eda37078c5c0a6ee8c86f67ff98524136c46b",
+      "git_task": "cann-bench/tasks/level3/dilation_2d",
+      "git_golden_sha256": "ef6894d9d9717d352da301a3842eda37078c5c0a6ee8c86f67ff98524136c46b",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/pooling/dilation2_d",
+          "op_host": "ascendc/cann/ops-nn/pooling/dilation2_d/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/pooling/dilation2_d/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/dilation2d",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/dilation2d/csrc/ops/dilation_2d",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "EmbeddingHashTableLookupOrInsert",
+      "id": "embedding_hash_table_lookup_or_insert",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/embedding_hash_table_lookup_or_insert",
+      "reference_golden_sha256": "54a5473509b2be070507113a3d4decd313d642fed3f7d879f326d59537d2a512",
+      "git_task": "cann-bench/tasks/level3/embedding_hash_table_lookup_or_insert",
+      "git_golden_sha256": "54a5473509b2be070507113a3d4decd313d642fed3f7d879f326d59537d2a512",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/hash/embedding_hash_table_lookup_or_insert",
+          "op_host": "ascendc/cann/ops-nn/hash/embedding_hash_table_lookup_or_insert/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/hash/embedding_hash_table_lookup_or_insert/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "EngramGateFusion",
+      "id": "engram_gate_fusion",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/engram_gate_fusion",
+      "reference_golden_sha256": "f9052793360d02f999d8ef63334cc3e6ff327ba6f54a3210abc313d82122d5f5",
+      "git_task": "cann-bench/tasks/level3/engram_gate_fusion",
+      "git_golden_sha256": "f9052793360d02f999d8ef63334cc3e6ff327ba6f54a3210abc313d82122d5f5",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/engram/engram_gate",
+          "op_host": "ascendc/cann/ops-transformer/engram/engram_gate/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/engram/engram_gate/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/engramgatefusion",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/engramgatefusion/csrc/ops/engram_gate_fusion",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "GroupedMatmul",
+      "id": "grouped_matmul",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/grouped_matmul",
+      "reference_golden_sha256": "ed0aa7bc3c06b56e6efd902fbb7311871e92bcfc4e493debd3166a3063d9c1ff",
+      "git_task": "cann-bench/tasks/level3/grouped_matmul",
+      "git_golden_sha256": "ed0aa7bc3c06b56e6efd902fbb7311871e92bcfc4e493debd3166a3063d9c1ff",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/gmm/grouped_matmul",
+          "op_host": "ascendc/cann/ops-transformer/gmm/grouped_matmul/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/gmm/grouped_matmul/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/groupedmatmul",
+        "version": "1.1.2",
+        "job": "job_ff4ade8ff90b",
+        "source": "ascendc/community/jiaqian/operators/groupedmatmul/csrc/ops/grouped_matmul",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "KvCacheAppend",
+      "id": "kv_cache_append",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/kv_cache_append",
+      "reference_golden_sha256": "2cb8a97ee7742bbad08de82866112a4c813375ff875d7f30e00450fca50d8db8",
+      "git_task": "cann-bench/tasks/level3/kv_cache_append",
+      "git_golden_sha256": "2cb8a97ee7742bbad08de82866112a4c813375ff875d7f30e00450fca50d8db8",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/scatter_pa_kv_cache",
+          "op_host": "ascendc/cann/ops-transformer/attention/scatter_pa_kv_cache/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/scatter_pa_kv_cache/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "MhcPostGrad",
+      "id": "mhc_post_grad",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/mhc_post_grad",
+      "reference_golden_sha256": "95db1d0ae99738af3bb6569b0fa3a2dff1ba3cf838e6d6e017060e7e7b871dbc",
+      "git_task": "cann-bench/tasks/level3/mhc_post_grad",
+      "git_golden_sha256": "95db1d0ae99738af3bb6569b0fa3a2dff1ba3cf838e6d6e017060e7e7b871dbc",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/mhc/mhc_post_backward",
+          "op_host": "ascendc/cann/ops-transformer/mhc/mhc_post_backward/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/mhc/mhc_post_backward/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "MhcSinkhorn",
+      "id": "mhc_sinkhorn",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/mhc_sinkhorn",
+      "reference_golden_sha256": "2d55c7558abec65ec4d798fdc09b94e353f432c4134f4552dda29b21e867279a",
+      "git_task": "cann-bench/tasks/level3/mhc_sinkhorn",
+      "git_golden_sha256": "2d55c7558abec65ec4d798fdc09b94e353f432c4134f4552dda29b21e867279a",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/mhc/mhc_sinkhorn",
+          "op_host": "ascendc/cann/ops-transformer/mhc/mhc_sinkhorn/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/mhc/mhc_sinkhorn/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/mhcsinkhorn",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/mhcsinkhorn/csrc/ops/mhc_sinkhorn",
+        "files": 6
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "MoeGatingTopKSoftmax",
+      "id": "moe_gating_top_k_softmax",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/moe_gating_top_k_softmax",
+      "reference_golden_sha256": "0f89417b85b2499d44132149b0c0f727d827f6ebbbdebe6a26860e9728c5a792",
+      "git_task": "cann-bench/tasks/level3/moe_gating_top_k_softmax",
+      "git_golden_sha256": "0f89417b85b2499d44132149b0c0f727d827f6ebbbdebe6a26860e9728c5a792",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/moe/moe_gating_top_k_softmax",
+          "op_host": "ascendc/cann/ops-transformer/moe/moe_gating_top_k_softmax/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/moe/moe_gating_top_k_softmax/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/moegatingtopksoftmax",
+        "version": "1.1.2",
+        "job": "job_ee772e520b94",
+        "source": "ascendc/community/jiaqian/operators/moegatingtopksoftmax/csrc/ops/moe_gating_top_k_softmax",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "MoeReRouting",
+      "id": "moe_re_routing",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/moe_re_routing",
+      "reference_golden_sha256": "781588721990db0bedf5b111a5753cff10852864af9a4ed69466256c8d4c1d87",
+      "git_task": "cann-bench/tasks/level3/moe_re_routing",
+      "git_golden_sha256": "f42c5b22e63ee4c627e7962ae40e8e219e4d80567d84db45a96d77680b18eccc",
+      "golden_equal": false,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/moe/moe_re_routing",
+          "op_host": "ascendc/cann/ops-transformer/moe/moe_re_routing/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/moe/moe_re_routing/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/moererouting",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/moererouting/csrc/ops/moe_re_routing",
+        "files": 6
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "NMS",
+      "id": "nms",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/nms",
+      "reference_golden_sha256": "a26f5873f32bf76eba50201694fb02caee51771b93aa128b937d0fe9be2dccae",
+      "git_task": "cann-bench/tasks/level3/nms",
+      "git_golden_sha256": "a26f5873f32bf76eba50201694fb02caee51771b93aa128b937d0fe9be2dccae",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-cv/objdetect/non_max_suppression_v7",
+          "op_host": "ascendc/cann/ops-cv/objdetect/non_max_suppression_v7/op_host",
+          "op_kernel": "ascendc/cann/ops-cv/objdetect/non_max_suppression_v7/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/nms",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/nms/csrc/ops/nms",
+        "files": 5
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "Q4_0DequantMatmul",
+      "id": "q4_0_dequant_matmul",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/q4_0_dequant_matmul",
+      "reference_golden_sha256": "8d18496188a1c64938ccc454d2092f081d75767f3fbd6c4decd9c228abbb3863",
+      "git_task": "cann-bench/tasks/level3/q4_0_dequant_matmul",
+      "git_golden_sha256": "8d18496188a1c64938ccc454d2092f081d75767f3fbd6c4decd9c228abbb3863",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "未找到",
+      "cann_candidates": [],
+      "comment": "未确认 GGUF Q4_0 的对应实现",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "QuantMatmul",
+      "id": "quant_matmul",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/quant_matmul",
+      "reference_golden_sha256": "1750d0c308f2a1c9edc86a2eb6591a523f8dc501c35130723b4bf98f4a8941a2",
+      "git_task": "cann-bench/tasks/level3/quant_matmul",
+      "git_golden_sha256": "1750d0c308f2a1c9edc86a2eb6591a523f8dc501c35130723b4bf98f4a8941a2",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/matmul/quant_batch_matmul_v3",
+          "op_host": "ascendc/cann/ops-nn/matmul/quant_batch_matmul_v3/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/matmul/quant_batch_matmul_v3/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/quantmatmul",
+        "version": "1.1.2",
+        "job": "job_e74a12b58dfb",
+        "source": "ascendc/community/jiaqian/operators/quantmatmul/csrc/ops/quant_matmul",
+        "files": 5
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "ROIAlign",
+      "id": "roi_align",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/roi_align",
+      "reference_golden_sha256": "89b66147ed3a47343d880b12f177ec9aa21f054ae826c03e03458af6d58fba4f",
+      "git_task": "cann-bench/tasks/level3/roi_align",
+      "git_golden_sha256": "47487b9e51f0d346de0c1da1c62e046d0f5ff504804e74de5d5c52a691ee007e",
+      "golden_equal": false,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-cv/objdetect/roi_align",
+          "op_host": "ascendc/cann/ops-cv/objdetect/roi_align/op_host",
+          "op_kernel": "ascendc/cann/ops-cv/objdetect/roi_align/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/roialign",
+        "version": "1.1.2",
+        "job": "job_9d7d5410179b",
+        "source": "ascendc/community/jiaqian/operators/roialign/csrc/ops/roi_align",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "ScatterBlockUpdate",
+      "id": "scatter_block_update",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/scatter_block_update",
+      "reference_golden_sha256": "e188a1b3c9852fc801465902c66196352d78315102c043a670a17261db17f2f2",
+      "git_task": "cann-bench/tasks/level3/scatter_block_update",
+      "git_golden_sha256": "bd0ec9b40ea9b9f38b3de0a04485ad93299c749a9a3db92a3cb37ce0e1e33bda",
+      "golden_equal": false,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/index/scatter_nd_update",
+          "op_host": "ascendc/cann/ops-nn/index/scatter_nd_update/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/index/scatter_nd_update/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "StridedSlice",
+      "id": "strided_slice",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/strided_slice",
+      "reference_golden_sha256": "3dd3a8fccfe406781e585217539e5ed1d1ee81e8ec52a7cd3794133d4475faf4",
+      "git_task": "cann-bench/tasks/level3/strided_slice",
+      "git_golden_sha256": "3dd3a8fccfe406781e585217539e5ed1d1ee81e8ec52a7cd3794133d4475faf4",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-math/conversion/strided_slice",
+          "op_host": "ascendc/cann/ops-math/conversion/strided_slice/op_host",
+          "op_kernel": "ascendc/cann/ops-math/conversion/strided_slice/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/stridedslice",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/stridedslice/csrc/ops/strided_slice",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "TopK",
+      "id": "top_k",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/top_k",
+      "reference_golden_sha256": "b11027424ed6d72c68692bced4d4578d2340f859b3b5994cba46fde8e72d77ba",
+      "git_task": "cann-bench/tasks/level3/top_k",
+      "git_golden_sha256": "b11027424ed6d72c68692bced4d4578d2340f859b3b5994cba46fde8e72d77ba",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-math/math/top_k_v2",
+          "op_host": "ascendc/cann/ops-math/math/top_k_v2/op_host",
+          "op_kernel": "ascendc/cann/ops-math/math/top_k_v2/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/topk",
+        "version": "1.1.2",
+        "job": "job_7fcd35ccf2ca",
+        "source": "ascendc/community/jiaqian/operators/topk/csrc/ops/top_k",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "Transpose",
+      "id": "transpose",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/transpose",
+      "reference_golden_sha256": "a2c287e8373c320927ff8ebbe5991369b8ecfb9836bebc4848403664836b110a",
+      "git_task": "cann-bench/tasks/level3/transpose",
+      "git_golden_sha256": "07ca8aabbc161aec0586d72eec6d4b7956a6a5a16efc4f86be1b2b14a6e221d0",
+      "golden_equal": false,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-math/conversion/transpose",
+          "op_host": "ascendc/cann/ops-math/conversion/transpose/op_host",
+          "op_kernel": "ascendc/cann/ops-math/conversion/transpose/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/transpose",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/transpose/csrc/ops/transpose",
+        "files": 5
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "Unique",
+      "id": "unique",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/unique",
+      "reference_golden_sha256": "c7805952c2fc8e1b728b9d97c23ae7f50bfef55ec8523057d21cffc044d6a648",
+      "git_task": "cann-bench/tasks/level3/unique",
+      "git_golden_sha256": "f35f689d46eaac830dfa4c77b071023e2eff12734942857fe9326cbed2373372",
+      "golden_equal": false,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/index/unique",
+          "op_host": null,
+          "op_kernel": null
+        },
+        {
+          "dir": "ascendc/cann/ops-nn/index/unique_with_counts_and_sorting",
+          "op_host": "ascendc/cann/ops-nn/index/unique_with_counts_and_sorting/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/index/unique_with_counts_and_sorting/op_kernel"
+        }
+      ],
+      "comment": "去重接口及排序实现",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/unique",
+        "version": "1.1.2",
+        "job": "job_c8d438a8b03f",
+        "source": "ascendc/community/jiaqian/operators/unique/csrc/ops/unique",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "WeightQuantBatchMatmul",
+      "id": "weight_quant_batch_matmul",
+      "level": "L3",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level3/weight_quant_batch_matmul",
+      "reference_golden_sha256": "d4aeae6d6ea0bcb4b7390a33dd7d03c7b58d2de0f13260e194e020e97cc65657",
+      "git_task": "cann-bench/tasks/level3/weight_quant_batch_matmul",
+      "git_golden_sha256": "d4aeae6d6ea0bcb4b7390a33dd7d03c7b58d2de0f13260e194e020e97cc65657",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/matmul/weight_quant_batch_matmul_v2",
+          "op_host": "ascendc/cann/ops-nn/matmul/weight_quant_batch_matmul_v2/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/matmul/weight_quant_batch_matmul_v2/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/weightquantbatchmatmul",
+        "version": "1.1.2",
+        "job": "job_dd14f002f64f",
+        "source": "ascendc/community/jiaqian/operators/weightquantbatchmatmul/csrc/ops/weight_quant_batch_matmul",
+        "files": 8
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "AttentionResidual",
+      "id": "attention_residual",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/attention_residual",
+      "reference_golden_sha256": "cf90b8476c4fabbc5be348baf48b44c0ce63ff44798f5479100232762217795a",
+      "git_task": "cann-bench/tasks/level4/attention_residual",
+      "git_golden_sha256": "cf90b8476c4fabbc5be348baf48b44c0ce63ff44798f5479100232762217795a",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "部分计算",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/block_attn_res_prepare",
+          "op_host": "ascendc/cann/ops-transformer/attention/block_attn_res_prepare/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/block_attn_res_prepare/op_kernel"
+        },
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/block_attn_res_update",
+          "op_host": "ascendc/cann/ops-transformer/attention/block_attn_res_update/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/block_attn_res_update/op_kernel"
+        }
+      ],
+      "comment": "分阶段的残差注意力实现",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "DynamicMxQuant",
+      "id": "dynamic_mx_quant",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/dynamic_mx_quant",
+      "reference_golden_sha256": "7fbc6665d57a97043e95e3e775c55297a28363ba69c410451fe22bd473d72429",
+      "git_task": "cann-bench/tasks/level4/dynamic_mx_quant",
+      "git_golden_sha256": "7fbc6665d57a97043e95e3e775c55297a28363ba69c410451fe22bd473d72429",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/quant/dynamic_mx_quant",
+          "op_host": "ascendc/cann/ops-nn/quant/dynamic_mx_quant/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/quant/dynamic_mx_quant/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "FftConv",
+      "id": "fft_conv",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/fft_conv",
+      "reference_golden_sha256": "6e722a5163b31ceee9988e4b76717c29ed9e1da9f075937acd7678bec71abb25",
+      "git_task": "cann-bench/tasks/level4/fft_conv",
+      "git_golden_sha256": "6e722a5163b31ceee9988e4b76717c29ed9e1da9f075937acd7678bec71abb25",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "部分计算",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-fft/src",
+          "op_host": "ascendc/cann/ops-fft/src/common/host",
+          "op_kernel": "ascendc/cann/ops-fft/src/common/kernel"
+        }
+      ],
+      "comment": "含 FFT 和逆变换，未含整个卷积融合",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "FlashAttentionScoreGradEnhance",
+      "id": "flash_attention_score_grad_enhance",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/flash_attention_score_grad_enhance",
+      "reference_golden_sha256": "49b3f8d87e08e5c1d0188659e13b5c0c81b822bfecd7eb7e223b955c343566de",
+      "git_task": "cann-bench/tasks/level4/flash_attention_score_grad_enhance",
+      "git_golden_sha256": "49b3f8d87e08e5c1d0188659e13b5c0c81b822bfecd7eb7e223b955c343566de",
+      "golden_equal": true,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/flash_attention_score_grad",
+          "op_host": "ascendc/cann/ops-transformer/attention/flash_attention_score_grad/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/flash_attention_score_grad/op_kernel"
+        }
+      ],
+      "comment": "需对照增强版规格",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "FusedCausalConv1d",
+      "id": "fused_causal_conv1d",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/fused_causal_conv1d",
+      "reference_golden_sha256": "10976cd0f19703c781ad3ca4a62e02e3c83109603468947c7010692e87ba8d51",
+      "git_task": "cann-bench/tasks/level4/fused_causal_conv1d",
+      "git_golden_sha256": "5800284b42ed247a590d98f6a523aaad69c6398e9847d5e6cc10a08042cdadba",
+      "golden_equal": false,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/fused_causal_conv1d",
+          "op_host": "ascendc/cann/ops-transformer/attention/fused_causal_conv1d/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/fused_causal_conv1d/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "GQA",
+      "id": "gqa",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/gqa",
+      "reference_golden_sha256": "bc8fc964cad47606cf082c7a557a4e1e74c2d9e7da5ec09235df7a3607198417",
+      "git_task": "cann-bench/tasks/level4/gqa",
+      "git_golden_sha256": "c86aaa0bd0c24bc73fe53058a17a6cabfae853e97bcf9259a9e4aeec646381df",
+      "golden_equal": false,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/flash_attention_score",
+          "op_host": "ascendc/cann/ops-transformer/attention/flash_attention_score/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/flash_attention_score/op_kernel"
+        }
+      ],
+      "comment": "参考分组注意力路径",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/gqa",
+        "version": "1.1.2",
+        "job": "job_2bcd0f899d41",
+        "source": "ascendc/community/jiaqian/operators/gqa/csrc/ops/gqa",
+        "files": 10
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "GroupedMatmulSwigluQuant",
+      "id": "grouped_matmul_swiglu_quant",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/grouped_matmul_swiglu_quant",
+      "reference_golden_sha256": "0ec894dcb04fb07b71e9fa6b08ae975c2082553ead8fbefc780c1fffea0996e3",
+      "git_task": "cann-bench/tasks/level4/grouped_matmul_swiglu_quant",
+      "git_golden_sha256": "0ec894dcb04fb07b71e9fa6b08ae975c2082553ead8fbefc780c1fffea0996e3",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/gmm/grouped_matmul_swiglu_quant",
+          "op_host": "ascendc/cann/ops-transformer/gmm/grouped_matmul_swiglu_quant/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/gmm/grouped_matmul_swiglu_quant/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/groupedmatmulswigluquant",
+        "version": "1.1.2",
+        "job": "job_fa17c7ca9b5f",
+        "source": "ascendc/community/jiaqian/operators/groupedmatmulswigluquant/csrc/ops/grouped_matmul_swiglu_quant",
+        "files": 5
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "LinearCrossEntropy",
+      "id": "linear_cross_entropy",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/linear_cross_entropy",
+      "reference_golden_sha256": "51b94b5f567ae264e20422b47466b735e406e521c2b63aba58ff13398fd995c3",
+      "git_task": "cann-bench/tasks/level4/linear_cross_entropy",
+      "git_golden_sha256": "cbdc225efda66e755db9f4b4aa302a964e192d0fc4dd6a05e814d64eb345cb1d",
+      "golden_equal": false,
+      "cases_yaml_equal": false,
+      "cann_class": "部分计算",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/matmul/fused_linear_online_max_sum",
+          "op_host": "ascendc/cann/ops-nn/matmul/fused_linear_online_max_sum/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/matmul/fused_linear_online_max_sum/op_kernel"
+        },
+        {
+          "dir": "ascendc/cann/ops-nn/loss/fused_cross_entropy_loss_with_max_sum",
+          "op_host": "ascendc/cann/ops-nn/loss/fused_cross_entropy_loss_with_max_sum/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/loss/fused_cross_entropy_loss_with_max_sum/op_kernel"
+        }
+      ],
+      "comment": "分阶段投影及交叉熵",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "LSTM",
+      "id": "lstm",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/lstm",
+      "reference_golden_sha256": "cb6a62470c7d2237f4a686cc5e8fe6ab438602e699ca672334c9f9073a786a34",
+      "git_task": "cann-bench/tasks/level4/lstm",
+      "git_golden_sha256": "909434597ffd91708a7316017eaa1203ca0e6f72babb3dcc717409b2c05ab0b2",
+      "golden_equal": false,
+      "cases_yaml_equal": true,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-nn/rnn/dynamic_rnn",
+          "op_host": "ascendc/cann/ops-nn/rnn/dynamic_rnn/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/rnn/dynamic_rnn/op_kernel"
+        },
+        {
+          "dir": "ascendc/cann/ops-nn/rnn/single_layer_lstm",
+          "op_host": "ascendc/cann/ops-nn/rnn/single_layer_lstm/op_host",
+          "op_kernel": "ascendc/cann/ops-nn/rnn/single_layer_lstm/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/lstm",
+        "version": "1.1.2",
+        "job": "job_9ff45fdb230e",
+        "source": "ascendc/community/jiaqian/operators/lstm/csrc/ops/lstm",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "MLA",
+      "id": "mla",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/mla",
+      "reference_golden_sha256": "90468ccfcbfd9343f4dedc552e8f6148c19a67b9594a60e2b9d88532fe90e96e",
+      "git_task": "cann-bench/tasks/level4/mla",
+      "git_golden_sha256": "c6bd4ee2ab707b6e8222dcdbb2c07981888b2bb964c2335e9dbb632db4251a97",
+      "golden_equal": false,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/flash_mla",
+          "op_host": "ascendc/cann/ops-transformer/attention/flash_mla/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/flash_mla/op_kernel"
+        },
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/fused_infer_attention_score",
+          "op_host": "ascendc/cann/ops-transformer/attention/fused_infer_attention_score/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/fused_infer_attention_score/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/mla",
+        "version": "1.1.2",
+        "job": "job_e2005e05b297",
+        "source": "ascendc/community/jiaqian/operators/mla/csrc/ops/mla",
+        "files": 6
+      },
+      "mla_snapshot": "ascendc/community/mla/release/champion/implementation"
+    },
+    {
+      "operator": "MlaProlog",
+      "id": "mla_prolog",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/mla_prolog",
+      "reference_golden_sha256": "757494a710105fcde460626260be09c679f1cd91e0e25cbfbf70bbb0c3c1e5d3",
+      "git_task": "cann-bench/tasks/level4/mla_prolog",
+      "git_golden_sha256": "52bc6db86d69ef42b8815adc21f337270b8c09f2558b92d24da88c5169dac18d",
+      "golden_equal": false,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/mla_prolog",
+          "op_host": "ascendc/cann/ops-transformer/attention/mla_prolog/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/mla_prolog/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/mlaprolog",
+        "version": "1.1.2",
+        "job": "job_2f7ae99d2cf0",
+        "source": "ascendc/community/jiaqian/operators/mlaprolog/csrc/ops/mla_prolog",
+        "files": 6
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "SelectiveScan",
+      "id": "selective_scan",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/selective_scan",
+      "reference_golden_sha256": "8a87bd09219115088f43bb23f639d1eb685a47c4889dfd57a55f78c853f3057d",
+      "git_task": "cann-bench/tasks/level4/selective_scan",
+      "git_golden_sha256": "8a87bd09219115088f43bb23f639d1eb685a47c4889dfd57a55f78c853f3057d",
+      "golden_equal": true,
+      "cases_yaml_equal": true,
+      "cann_class": "部分计算",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/experimental/mamba/mamba2_chunk_scan",
+          "op_host": null,
+          "op_kernel": "ascendc/cann/ops-transformer/experimental/mamba/mamba2_chunk_scan/op_kernel"
+        }
+      ],
+      "comment": "仅 Mamba2 扫描思路，题目为 Mamba S6",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "SparseFlashAttention",
+      "id": "sparse_flash_attention",
+      "level": "L4",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level4/sparse_flash_attention",
+      "reference_golden_sha256": "2492bed60221314ffba51e06661db109edd65ba33f4bc1f0916127ce2338442e",
+      "git_task": "cann-bench/tasks/level4/sparse_flash_attention",
+      "git_golden_sha256": "8c6a97202f28fd9ed1c8542c3832d609928f78e3ad841f01fa358bcc40eca50e",
+      "golden_equal": false,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/sparse_flash_attention",
+          "op_host": "ascendc/cann/ops-transformer/attention/sparse_flash_attention/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/sparse_flash_attention/op_kernel"
+        }
+      ],
+      "comment": "",
+      "community_legacy": {
+        "dir": "ascendc/community/jiaqian/operators/sparseflashattention",
+        "version": "1.1.2",
+        "job": "job_875f3de90943",
+        "source": "ascendc/community/jiaqian/operators/sparseflashattention/csrc/ops/sparse_flash_attention",
+        "files": 4
+      },
+      "mla_snapshot": null
+    },
+    {
+      "operator": "CompressedSparseAttentionCore",
+      "id": "compressed_sparse_attention_core",
+      "level": "L5",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level5/compressed_sparse_attention_core",
+      "reference_golden_sha256": "a8c7e31a8a9db090e51bda3282bc0bd36d5a8d5125efc2819923d48dcce582b9",
+      "git_task": "cann-bench/tasks/level5/compressed_sparse_attention_core",
+      "git_golden_sha256": "62fef3c9436fc86b814381780fed6d271e4189c851f81651968af87eb817c763",
+      "golden_equal": false,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/sparse_flash_mla",
+          "op_host": "ascendc/cann/ops-transformer/attention/sparse_flash_mla/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/sparse_flash_mla/op_kernel"
+        }
+      ],
+      "comment": "参考 CSA 路径",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "KimiDeltaAttention",
+      "id": "kimi_delta_attention",
+      "level": "L5",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level5/kimi_delta_attention",
+      "reference_golden_sha256": "8e6ff23e9eac3d96fdd220c6929ebdd57c2b2f7e18b9672f1a22a3eeb43c5f57",
+      "git_task": "cann-bench/tasks/level5/kimi_delta_attention",
+      "git_golden_sha256": "8ceeb5ab4c228fc0efaeb8cb8a5655abc75e00933e2fa012c8bbcaaafd2c8443",
+      "golden_equal": false,
+      "cases_yaml_equal": false,
+      "cann_class": "部分计算",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/recurrent_gated_delta_rule",
+          "op_host": "ascendc/cann/ops-transformer/attention/recurrent_gated_delta_rule/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/recurrent_gated_delta_rule/op_kernel"
+        },
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/chunk_gated_delta_rule",
+          "op_host": "ascendc/cann/ops-transformer/attention/chunk_gated_delta_rule/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/chunk_gated_delta_rule/op_kernel"
+        }
+      ],
+      "comment": "只参考门控递推和分块计算",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "LactTttChunk",
+      "id": "lact_ttt_chunk",
+      "level": "L5",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level5/lact_ttt_chunk",
+      "reference_golden_sha256": "8cf7d00b48d0318ed20b4cf7d391f782451e5ceb49edc285b79e24b9e1d923bb",
+      "git_task": "cann-bench/tasks/level5/lact_ttt_chunk",
+      "git_golden_sha256": "be14d8e9cc2f41acd926db155b290f45263d072edaa2626ab1b7ef96f2d4705c",
+      "golden_equal": false,
+      "cases_yaml_equal": false,
+      "cann_class": "未找到",
+      "cann_candidates": [],
+      "comment": "未找到对应的公开 AscendC 实现",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "SparseLightningIndexerGradKLLossEnhance",
+      "id": "sparse_lightning_indexer_grad_kl_loss_enhance",
+      "level": "L5",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level5/sparse_lightning_indexer_grad_kl_loss_enhance",
+      "reference_golden_sha256": "f07380870e1045b0a529247f3c58d7a9ac593e39deec44a6f8705a11eb2c1c4a",
+      "git_task": "cann-bench/tasks/level5/sparse_lightning_indexer_grad_kl_loss_enhance",
+      "git_golden_sha256": "8a8fe5bd895db67487a853b63d2c41e2f91b4345b17fb357bd965598acd68456",
+      "golden_equal": false,
+      "cases_yaml_equal": false,
+      "cann_class": "同类算子",
+      "cann_candidates": [
+        {
+          "dir": "ascendc/cann/ops-transformer/attention/sparse_lightning_indexer_grad_kl_loss",
+          "op_host": "ascendc/cann/ops-transformer/attention/sparse_lightning_indexer_grad_kl_loss/op_host",
+          "op_kernel": "ascendc/cann/ops-transformer/attention/sparse_lightning_indexer_grad_kl_loss/op_kernel"
+        }
+      ],
+      "comment": "需对照增强版规格",
+      "community_legacy": null,
+      "mla_snapshot": null
+    },
+    {
+      "operator": "TensorProgramVm",
+      "id": "tensor_program_vm",
+      "level": "L5",
+      "public_cases": 20,
+      "reference": "official-tasks/data/level5/tensor_program_vm",
+      "reference_golden_sha256": "094de90a50522d1d7f15bde8ebf1c436501ff3d62b3e965060206395b9e73579",
+      "git_task": "cann-bench/tasks/level5/tensor_program_vm",
+      "git_golden_sha256": "35104232f985cfeda91d70fbc95b9a5d5c5ebaeb33fa7d9a311d15a4fb55bacf",
+      "golden_equal": false,
+      "cases_yaml_equal": false,
+      "cann_class": "未找到",
+      "cann_candidates": [],
+      "comment": "未找到对应的公开 AscendC 实现",
+      "community_legacy": null,
+      "mla_snapshot": null
+    }
+  ]
+}
