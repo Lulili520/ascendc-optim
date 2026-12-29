@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenRSI 双层自进化框架 · OpenRSI</title>
+<style>
+:root {
+  --ink: #192a38;
+  --muted: #52626b;
+  --accent: #155d65;
+  --rule: #c5cecf;
+  --serif: Georgia, "Noto Serif CJK SC", "Songti SC", SimSun, serif;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: #edf0ef;
+  color: var(--ink);
+  font: 16px/1.75 "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+main {
+  width: min(1410px, 100%);
+  margin: 28px auto;
+  background: #fff;
+  padding: 32px clamp(20px, 4vw, 60px) 38px;
+}
+header, footer { display: flex; justify-content: space-between; align-items: baseline; gap: 1em }
+header {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: .08em;
+}
+header b { color: var(--ink); font: bold 21px var(--serif); letter-spacing: .015em }
+h1 { text-align: center; margin: 32px 0 10px; font: bold clamp(25px, 3.6vw, 38px)/1.4 var(--serif) }
+.lead { margin: 0 auto; text-align: center; color: var(--muted) }
+figure { margin: 24px 0 34px }
+.scroll { overflow-x: auto }
+.diagram-wrap svg { display:block; width:100%; height:auto; min-width:990px }
+h2 { font: bold 22px var(--serif); margin: 30px 0 12px }
+.theory { display:grid; grid-template-columns:1fr 1fr; gap:28px; margin:18px 0 }
+.theory p { margin:0; border-left:3px solid var(--accent); padding:0 14px; font-size:15px }
+.theory p+p { border-color:#435792 }
+.theory b {display:block; font-family:var(--serif); margin-bottom:4px}
+.hint {display:none}
+figcaption, caption { color: var(--ink); font: bold 16px/1.6 var(--serif); text-align: center }
+figcaption { margin-top: 18px }
+.label { color: var(--accent); margin-right: .8em }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; text-align: left; font-size: 15px; border-block: 2px solid var(--ink) }
+caption { padding-bottom: 12px }
+th, td { padding: 13px 10px; vertical-align: top }
+thead { border-bottom: 1px solid var(--ink) }
+thead th { font: bold 15px var(--serif); padding-block: 9px }
+tbody tr + tr { border-top: 1px solid #dce2e3 }
+tbody th { color: var(--accent); font: bold 16px/1.6 var(--serif) }
+tbody th span { display: block; color: var(--muted); font: 14px/1.6 Georgia, serif }
+.note { margin: 15px 0 0; color: var(--muted); font-size: 14px }
+.note b { color: var(--ink); font-family: var(--serif); margin-right: .5em }
+footer { margin-top: 30px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--muted) }
+footer span { font: italic 14px Georgia, serif }
+@media screen and (max-width: 820px) {
+  main { margin: 0; padding: 22px 5vw }
+  .lead { text-align: left; font-size: 15px }
+  .theory {grid-template-columns:1fr;gap:16px}
+  .hint {display:block;color:var(--muted);font-size:13px}
+  figure { margin: 24px 0 }
+  table, tbody, tr, th, td, caption { display: block }
+  table { border: none }
+  thead, colgroup { display: none }
+  tbody { border-block: 2px solid var(--ink) }
+  tbody th { padding: 12px 0 6px }
+  tbody th span { display: inline; margin-left: 10px }
+  td { display: grid; grid-template-columns: 5em 1fr; padding: 2px 0 }
+  td::before { content: attr(data-label); font-size: 14px; color: var(--muted) }
+  td:last-child { padding-bottom: 12px }
+  footer { flex-wrap: wrap }
+}
+@media screen and (min-width:821px) and (max-width:1080px) { .hint {display:block;font-size:13px} }
+@page { size: A4 landscape; margin: 12mm }
+@media print {
+  body { background:white; font-size:10pt; print-color-adjust:exact }
+  main { padding:0; margin:0 }
+  header {display:none}
+  h1 {font-size:19pt;margin:0 0 4px}
+  figure {margin:8px auto 0;break-after:page}
+  .diagram-wrap svg {width:205mm; min-width:0; margin:auto}
+  .scroll {overflow:visible}
+  figcaption {margin-top:6px;font-size:10pt}
+  table {font-size:10pt}
+  .theory p {font-size:10pt}
+  th,td {padding:5px 7px}
+  tr {break-inside:avoid}
+  footer {display:none}
+  .theory {margin:0 0 6px}
+  h2 {margin:8px 0 0;font-size:15pt}
+  .note {font-size:9pt;margin-top:6px}
+}
+#model-rsi {margin-top:38px;padding-top:6px;border-top:2px solid var(--ink)}
+#model-rsi h2 span {font:500 15px system-ui;color:#4053a0;display:inline-block;margin-left:.6em}
+@media print {
+  #model-rsi {break-before:page;margin:0;padding:0;border:0}
+  #model-rsi h2 {margin:0}
+  #model-rsi figure {break-after:auto;margin:5px auto 9px}
+  #model-rsi svg {width:198mm}
+  #model-rsi .theory p {font-size:9pt;line-height:1.55}
+  #model-rsi figcaption {font-size:9pt}
+}
+#model-rsi .tasks {margin-top:30px}
+#model-rsi .tasks th b {display:inline-block;text-align:center;background:#974919;color:white;width:1.5em;border-radius:50%;margin-right:.55em;font:600 14px/1.5 Georgia,serif}
+#model-rsi .tasks tbody th {color:#773a18}
+@media print {
+  #model-rsi .tasks {break-before:page;margin:0}
+  #model-rsi .tasks table {font-size:9pt;line-height:1.45}
+  #model-rsi .tasks td,#model-rsi .tasks th {padding:6px 7px}
+  #model-rsi .tasks th {font-size:10pt}
+  #model-rsi .tasks .theory {margin:12px 0}
+}
+#agent-lessons .summary b{color:#354b91}
+#agent-lessons .lesson-list{border-top:2px solid var(--ink)}
+.lesson-list details{border-bottom:1px solid var(--rule)}
+.lesson-list summary{display:grid;grid-template-columns:66px 21% 1fr 18px;gap:12px;align-items:center;cursor:pointer;list-style:none;padding:16px 4px;font-size:15px}
+.lesson-list summary::-webkit-details-marker{display:none}
+.lesson-list summary:after{content:'＋';color:var(--accent)}
+.lesson-list details[open] summary:after{content:'−'}
+.lesson-list summary em{font:600 14px/2 system-ui;text-align:center;background:#edf0fc;color:#384987;border-radius:4px}
+.lesson-list details:nth-last-child(-n+2) em{background:#e7f5f1;color:#075f54}
+.lesson-list summary span{color:var(--muted)}
+.lesson-list summary:hover,.lesson-list details[open] summary{background:#f5f9f9}
+.checks{padding:0 18px 10px;background:#f5f9f9}
+.checks article{padding:10px 0;border-top:1px solid #dee6ea;overflow-wrap:anywhere}
+.checks h4,.checks p{margin:2px 0;font-size:14px}
+.checks small{color:var(--muted)}
+@media screen and (max-width:820px){
+ .lesson-list summary{grid-template-columns:54px 1fr 18px;gap:6px 12px}
+ .lesson-list summary span{grid-area:2/1/3/4;font-size:14px}
+}
+@media print{
+ #agent-lessons{margin:0;border:0;break-after:page}
+ #agent-lessons h2{margin:0 0 5px}
+ #agent-lessons .summary{margin:0 0 10px;font-size:10pt}
+ .lesson-list summary{padding:14px 4px;font-size:11pt}
+ .lesson-list summary:after,.checks,.interactive{display:none}
+}
+/* Parallel results */
+.outcome{border-top:2px solid var(--ink);margin:34px 0 40px}
+.outcome h2{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0 8px}
+.outcome h2 em{font:bold 18px Georgia;color:white;background:#006f63;padding:6px 8px;border-radius:4px}
+#agent-lessons h2 em{background:#4053a0}
+.outcome h2 span{font:italic 18px Georgia;color:var(--muted)}
+.outcome .summary{margin:0 0 18px;color:var(--muted)}
+.dur-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 36px}
+.dur-grid article{border-top:1px solid var(--rule);padding-top:12px}
+.dur-grid h3,.dur-key{display:flex;justify-content:space-between;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
+.dur-grid h3{margin:0;font-size:17px}
+.dur-grid h3 span{font-size:15px;color:#006f63;font-weight:600}
+.dur-grid svg{display:block;width:100%;height:auto;font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.dur-key{margin:0 0 14px;color:var(--muted);font-size:15px}
+.dur-key span:before{content:"";display:inline-block;width:27px;border-top:3px solid #007568;vertical-align:middle;margin-right:7px}
+.dur-key span:first-child:before{border-top:2px dashed #b05c24}
+.dur-key span:first-child{margin-left:auto}
+.dur-grid circle:hover{r:6px}
+@media screen and (max-width:850px){.dur-grid{grid-template-columns:1fr}.dur-key span:first-child{margin-left:0}.dur-grid svg{font-size:17px}}
+@media print{
+ main>figure:first-of-type svg{width:252mm}
+ #kernel-results{margin:0;border:0;break-after:page}
+ .outcome h2{margin-top:0}
+ .dur-grid{gap:12px 26px}
+ .dur-grid article{padding-top:7px}
+ .dur-grid h3{font-size:12pt}
+ .dur-key{font-size:10pt;margin-bottom:8px}
+}
+/* Task evaluation */
+.tasks td{vertical-align:top}
+@media print{
+ #model-rsi .tasks td,#model-rsi .tasks th{padding:5px 6px}
+ #model-rsi .tasks table{font-size:9pt;line-height:1.45}
+ #model-rsi .tasks th{font-size:9.5pt}
+ #model-rsi .tasks .theory{margin-top:9px}
+}
+#planning-agent{border-top:2px solid var(--ink);margin-top:32px;padding-top:18px}
+#planning-agent h2{margin:0 0 10px}
+#planning-agent h3{font:700 18px var(--serif);margin:18px 0 8px}
+#planning-agent p{margin:7px 0;color:var(--muted)}
+#planning-agent code{font: .92em/1.45 monospace;overflow-wrap:anywhere}
+.trace-strip{display:grid;grid-template-columns:repeat(58,1fr);gap:3px;margin:14px 0}
+.trace-strip button{cursor:pointer;border:none;height:40px;background:var(--t);padding:0;border-radius:2px}
+.trace-strip button:hover,.trace-strip button[aria-pressed=true]{outline:2px solid #142e43;outline-offset:1px}
+.trace-key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px}
+.trace-key span:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--t)}
+.trace-read{display:block;padding:9px 12px;background:#f0f6f5;font-size:14px;overflow-wrap:anywhere}
+#planning-agent td,#planning-agent th{padding:8px 10px}
+#planning-agent td:nth-child(2),#planning-agent td:nth-child(3){font-family:monospace}
+@media screen and (max-width:820px){
+ .trace-strip{grid-template-columns:repeat(15,1fr);gap:5px}
+ #planning-agent td{grid-template-columns:4.5em 1fr;padding:2px 0}
+ #planning-agent tr{padding:9px 0}
+}
+@media print{
+ #model-rsi .tasks td,#model-rsi .tasks th{padding:3px 5px}
+ #model-rsi .tasks table{line-height:1.35}
+ #model-rsi .tasks .theory p{line-height:1.4}
+ #planning-agent{break-before:page;margin:0;padding:0;border:0;font-size:10pt;line-height:1.55}
+ #planning-agent h3{font-size:12pt;margin-top:12px}
+ #planning-agent td,#planning-agent th{padding:6px}
+ .trace-read,.trace-help{display:none}
+ .trace-strip button{height:23px;outline:none!important}
+}
+#legacy-strategy{margin-top:34px;border-top:2px solid var(--ink)}
+#legacy-strategy h2{margin:18px 0 8px}
+#legacy-strategy p{color:var(--muted);margin:6px 0 15px}
+#legacy-strategy a{color:var(--accent)}
+.legacy-columns{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:30px}
+.legacy-columns h3{font:700 18px var(--serif);margin:0 0 12px}
+.legacy-columns pre{font:15px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;margin:0;background:#f2f6f6;border-left:3px solid var(--accent)}
+.legacy-columns pre b,.legacy-columns dt{color:#00675d}
+.legacy-columns dl{margin:0;border-top:1px solid var(--ink)}
+.legacy-columns dl div{display:grid;grid-template-columns:9.5em 1fr;gap:8px;align-items:baseline;border-bottom:1px solid var(--rule);padding:10px 0;font-size:15px}
+.legacy-columns dt{font:600 15px monospace}
+.legacy-columns dd{margin:0}
+@media screen and (max-width:950px){.legacy-columns{grid-template-columns:1fr}.legacy-columns pre{font-size:13px;padding:10px}.legacy-columns dl div{grid-template-columns:8.5em 1fr}}
+@media print{
+ #legacy-strategy{break-before:page;border:none;margin:0}
+ #legacy-strategy h2{margin-top:0}
+ .legacy-columns pre{font-size:10pt;line-height:1.52}
+ .legacy-columns dl div,.legacy-columns dt{font-size:10pt}
+}
+#legacy-strategy .legacy-columns dl+h3{margin-top:24px}
+.legacy-columns pre{line-height:1.5}
+@media print{
+ #legacy-strategy .legacy-columns{display:block}
+ #legacy-strategy .legacy-columns pre{font-size:9pt;line-height:1.29;padding:8px;white-space:pre-wrap}
+ #legacy-strategy .legacy-columns>div+div{break-before:page;display:grid;grid-template-columns:1.2fr 1fr;column-gap:34px;grid-template-rows:auto auto auto 1fr}
+ #legacy-strategy .legacy-columns>div+div h3:first-child{grid-column:1;grid-row:1}
+ #legacy-strategy .legacy-columns dl{grid-column:1;grid-row:2/5}
+ #legacy-strategy .legacy-columns dl+h3{margin:0}
+ #legacy-strategy .legacy-columns>div+div p{margin:0 0 15px}
+}
+#planning-agent a{color:var(--accent)}
+#exp-plan{margin-top:32px;border-top:2px solid var(--ink);padding-top:18px}
+.exp-proof{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rule);margin:16px 0}
+.exp-proof div{padding:14px;background:#f0f6f5}
+.exp-proof b{display:block;font:700 20px var(--serif);color:#00675d}
+.exp-proof span{font-size:14px}
+#exp-plan table{font-variant-numeric:tabular-nums}
+#exp-plan td,#exp-plan th{font-family:inherit;text-align:right}
+#exp-plan td:first-child,#exp-plan th:first-child{text-align:left}
+#exp-plan .slower{color:#984811}
+#exp-plan .faster{color:#00675d}
+#exp-plan tr.focus{background:#f1f6f6}
+@media screen and (max-width:820px){
+ .exp-proof{grid-template-columns:1fr}
+ #exp-plan td{text-align:right;grid-template-columns:8em 1fr}
+ #exp-plan td:before{text-align:left}
+}
+@media print{
+ #planning-agent>table td{padding:4px 8px}
+ #exp-plan{break-before:page;border:0;margin:0;padding:0}
+ .exp-proof{margin:10px 0}
+ .exp-proof div{padding:9px}
+ #exp-plan h3{margin:10px 0 5px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><b>OpenRSI</b><span>AscendC · 算子优化方法</span></header>
+<h1>OpenRSI 双层自进化框架</h1>
+<p class="lead">内层通过真机实验优化算子源码，外层从整代实验中提炼经验，更新下一代 Agent 的决策依据。</p>
+<figure>
+  
+  <div class="scroll diagram-wrap" tabindex="0" aria-label="双层 RSI 主图，可横向滚动">
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="626" viewBox="0 0 1440 626" role="img" aria-labelledby="figtitle figdesc">
+<title id="figtitle">OpenRSI 双层反馈流程</title>
+<desc id="figdesc">上层为算子优化，下层为跨算子经验进化。</desc>
+<style>
+.rsi text{font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif}
+.rsi .ser{font-family:Georgia,"Noto Serif CJK SC","Songti SC",serif}
+.rsi .cell:hover{stroke:#122137;stroke-width:2}
+</style><defs>
+<marker id="arrow0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#142e43"/></marker>
+<marker id="arrow1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#007568"/></marker>
+<marker id="arrow2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#4053a0"/></marker>
+<marker id="arrow3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#a05018"/></marker>
+<marker id="arrow4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#486175"/></marker>
+</defs><g class="rsi">
+<rect x="0" y="0" width="1440" height="626" rx="0" fill="#fff" stroke="none" stroke-width="1.4"/>
+<rect x="12" y="10" width="1416" height="604" rx="16" fill="#f5f6fc" stroke="#c3cbe4" stroke-width="1.4"/>
+<rect x="48" y="23" width="1345" height="333" rx="13" fill="#f0f9f6" stroke="#a0cbc1" stroke-width="1.4"/>
+<rect x="65" y="41" width="34" height="32" rx="5" fill="#007568" stroke="none" stroke-width="1.4"/>
+<text x="82" y="64" font-size="20" fill="#fff" font-weight="700" text-anchor="middle" class="ser">a</text>
+<text x="114" y="65" font-size="24" fill="#007568" font-weight="700" text-anchor="start" class="ser">算子优化</text>
+<text x="230" y="64" font-size="19" fill="#007568" font-weight="600" text-anchor="start" class="ser">Kernel RSI</text>
+<text x="1370" y="64" font-size="17" fill="#007568" font-weight="500" text-anchor="end" class="txt">每题 10 轮    /    每轮至多 1 个主假设    /    5 个固定用例</text>
+<rect x="65" y="383" width="34" height="32" rx="5" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<text x="82" y="406" font-size="20" fill="#fff" font-weight="700" text-anchor="middle" class="ser">b</text>
+<text x="114" y="407" font-size="24" fill="#4053a0" font-weight="700" text-anchor="start" class="ser">经验进化</text>
+<text x="230" y="406" font-size="19" fill="#4053a0" font-weight="600" text-anchor="start" class="ser">Agent RSI</text>
+<text x="1370" y="406" font-size="17" fill="#4053a0" font-weight="500" text-anchor="end" class="txt"></text>
+<path d="M222 156L310 156" stroke="#142e43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow0)" />
+<path d="M442 156L538 156" stroke="#142e43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow0)" />
+<path d="M666 156L765 156" stroke="#142e43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow0)" />
+<path d="M903 156L962 156" stroke="#142e43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow0)" />
+<rect x="120" y="110" width="83" height="64" rx="7" fill="#d0eae4" stroke="#007568" stroke-width="1.4"/>
+<rect x="112" y="118" width="83" height="64" rx="7" fill="#def1ec" stroke="#007568" stroke-width="1.4"/>
+<rect x="104" y="126" width="83" height="64" rx="7" fill="#fff" stroke="#007568" stroke-width="1.4"/>
+<g transform="translate(146 158)">
+<path d="M-13 -12L-26 0 -13 12M13 -12L26 0 13 12M5 -18L-5 18" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+</g>
+<text x="154" y="225" font-size="21" fill="#142e43" font-weight="700" text-anchor="middle" class="txt">瓶颈分析</text>
+<text x="154" y="254" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">最佳源码与历史时延</text>
+<path d="M349 156H371Q383 156 383 143V132Q383 121 395 121H414 M371 156H414" stroke="#486175" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 6"/>
+<path d="M349 156H371Q383 156 383 169V176Q383 187 395 187H415" stroke="#007568" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="343" cy="156" r="10" fill="#007568" stroke="none" stroke-width="2"/>
+<circle cx="418" cy="121" r="6" fill="#fff" stroke="#486175" stroke-width="2"/>
+<circle cx="418" cy="156" r="6" fill="#fff" stroke="#486175" stroke-width="2"/>
+<circle cx="418" cy="187" r="10" fill="#007568" stroke="none" stroke-width="2"/>
+<path d="M413 187l4 4 7 -9" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="380" y="225" font-size="21" fill="#142e43" font-weight="700" text-anchor="middle" class="txt">策略规划</text>
+<text x="380" y="254" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">选择假设 → 逐例预测</text>
+<rect x="554" y="118" width="96" height="76" rx="7" fill="#fff" stroke="#007568" stroke-width="1.4"/>
+<rect x="558" y="123" width="88" height="17" rx="2" fill="#edf3f6" stroke="none" stroke-width="1.4"/>
+<rect x="558" y="145" width="88" height="18" rx="2" fill="#fcece1" stroke="none" stroke-width="1.4"/>
+<rect x="558" y="167" width="88" height="21" rx="2" fill="#d7efe6" stroke="none" stroke-width="1.4"/>
+<path d="M583 132L621 132" stroke="#486175" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M583 154L636 154" stroke="#a05018" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M583 177L614 177" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M565 154H575" stroke="#a05018" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M565 177H575M570 172V182" stroke="#007568" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="602" y="225" font-size="21" fill="#142e43" font-weight="700" text-anchor="middle" class="txt">实施与编译</text>
+<text x="602" y="254" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">冻结策略 → 子版补丁</text>
+<path d="M805 110L805 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M805 193L805 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 126L798 126" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 126L881 126" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M820 110L820 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M820 193L820 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 141L798 141" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 141L881 141" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M835 110L835 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M835 193L835 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 156L798 156" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 156L881 156" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M850 110L850 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M850 193L850 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 171L798 171" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 171L881 171" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M865 110L865 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M865 193L865 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 186L798 186" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 186L881 186" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<rect x="798" y="119" width="74" height="74" rx="7" fill="#fff" stroke="#007568" stroke-width="1.4"/>
+<rect x="806" y="127" width="58" height="58" rx="7" fill="#007568" stroke="none" stroke-width="1.4"/>
+<text x="835" y="162" font-size="19" fill="#fff" font-weight="700" text-anchor="middle" class="ser">NPU</text>
+<text x="835" y="225" font-size="21" fill="#142e43" font-weight="700" text-anchor="middle" class="txt">先精度，后计时</text>
+<text x="835" y="254" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">5 例全过 → 每例 5 次</text>
+<path d="M1022 108L1080 156 1022 204 964 156Z" stroke="#007568" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="#fff" />
+<text x="1022" y="163" font-size="18" fill="#007568" font-weight="700" text-anchor="middle" class="txt">达标？</text>
+<path d="M1080 156H1105Q1116 156 1116 144V129H1181" stroke="#007568" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow1)" />
+<path d="M1116 152V224H1181" stroke="#486175" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow4)" />
+<text x="1147" y="119" font-size="15" fill="#007568" font-weight="400" text-anchor="middle" class="txt">是</text>
+<text x="1147" y="213" font-size="15" fill="#486175" font-weight="400" text-anchor="middle" class="txt">否</text>
+<rect x="1186" y="105" width="176" height="48" rx="7" fill="#007568" stroke="none" stroke-width="1.4"/>
+<text x="1274" y="136" font-size="19" fill="#fff" font-weight="700" text-anchor="middle" class="txt">接受子版</text>
+<rect x="1186" y="200" width="176" height="48" rx="7" fill="#fff" stroke="#93a5b4" stroke-width="1.4"/>
+<text x="1274" y="231" font-size="19" fill="#142e43" font-weight="600" text-anchor="middle" class="txt">保留父版</text>
+<path d="M1362 129H1377V323H158Q154 323 154 317V267" stroke="#007568" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow1)" />
+<path d="M1362 224L1377 224" stroke="#007568" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="1377" cy="224" r="4" fill="#007568" stroke="none" stroke-width="2"/>
+<rect x="366" y="305" width="532" height="35" rx="7" fill="#f0f9f6" stroke="none" stroke-width="1.4"/>
+<text x="632" y="329" font-size="17" fill="#007568" font-weight="600" text-anchor="middle" class="txt">下一轮   ·   最佳源码 + 预测偏差 + 实测结果 + 失败记录</text>
+<circle cx="246" cy="156" r="3.5" fill="#a05018"/>
+<path d="M246 156V280H267" stroke="#a05018" stroke-width="1.7" fill="none" stroke-dasharray="5 5" marker-end="url(#arrow3)"/>
+<rect x="271" y="266" width="194" height="29" rx="15" fill="#fff0de" stroke="none" stroke-width="1.4"/>
+<text x="368" y="286" font-size="15" fill="#a05018" font-weight="600" text-anchor="middle" class="txt">历史反思与探索（按需）</text>
+<path d="M465 280h12V190h-29" stroke="#a05018" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow3)" stroke-dasharray="5 6"/>
+<rect x="517" y="266" width="170" height="29" rx="15" fill="#fff0de" stroke="none" stroke-width="1.4"/>
+<text x="602" y="286" font-size="15" fill="#a05018" font-weight="600" text-anchor="middle" class="txt">编译修复 ≤ 3 次</text>
+<path d="M687 280h12V190h-29" stroke="#a05018" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow3)" stroke-dasharray="5 6"/>
+<path d="M1274 323V430" stroke="#4053a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow2)" />
+<circle cx="1274" cy="323" r="5" fill="#4053a0" stroke="none" stroke-width="2"/>
+<text x="1115" y="405" font-size="17" fill="#4053a0" font-weight="600" text-anchor="middle" class="txt">60 题 × 10 轮  ·  整代评估</text>
+<path d="M1185 482L1013 482" stroke="#4053a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow2)" />
+<path d="M842 482L714 482" stroke="#4053a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow2)" />
+<path d="M500 482L369 482" stroke="#4053a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow2)" />
+<text x="1098" y="468" font-size="15" fill="#4053a0" font-weight="400" text-anchor="middle" class="txt">全量统计</text>
+<text x="777" y="468" font-size="15" fill="#4053a0" font-weight="400" text-anchor="middle" class="txt">选定父版</text>
+<text x="434" y="468" font-size="15" fill="#4053a0" font-weight="400" text-anchor="middle" class="txt">证据校验</text>
+<rect x="1205" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="444" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="459" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="489" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="504" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="444" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="459" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="489" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="504" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="444" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="459" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="489" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="504" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="444" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="459" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="489" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="504" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="444" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="459" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="489" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="504" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="444" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="459" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="489" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="504" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<text x="1274" y="550" font-size="21" fill="#4053a0" font-weight="700" text-anchor="middle" class="txt">汇总全代轨迹</text>
+<text x="1274" y="579" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">600 轮 + 编译修复记录</text>
+<rect x="863" y="443" width="127" height="76" rx="7" fill="#fff" stroke="#aab6d8" stroke-width="1.4"/>
+<rect x="876" y="455" width="55" height="11" rx="2" fill="#a0add5" stroke="none" stroke-width="1.4"/>
+<rect x="876" y="474" width="90" height="11" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="876" y="493" width="73" height="11" rx="2" fill="#758aca" stroke="none" stroke-width="1.4"/>
+<path d="M954 447L954 514" stroke="#a05018" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 6"/>
+<text x="926" y="550" font-size="21" fill="#4053a0" font-weight="700" text-anchor="middle" class="txt">评估当代 Agent</text>
+<text x="926" y="579" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">提速 · 编译 · 精度 · 覆盖率</text>
+<path d="M565 456L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="565" cy="456" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M545 494L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="545" cy="494" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M594 516L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="594" cy="516" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M632 448L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="632" cy="448" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M663 491L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="663" cy="491" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<circle cx="604" cy="480" r="18" fill="#4053a0" stroke="none" stroke-width="2"/>
+<path d="M595 480l6 7 13 -15" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="604" y="550" font-size="21" fill="#4053a0" font-weight="700" text-anchor="middle" class="txt">归纳跨算子经验</text>
+<text x="604" y="579" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">策略方法 · 实施与修复建议</text>
+<rect x="108" y="440" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="165" y="464" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="ser">Skills</text>
+<rect x="230" y="440" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="287" y="464" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="ser">Knowledge</text>
+<rect x="108" y="484" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="165" y="508" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="ser">Memory</text>
+<rect x="230" y="484" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="287" y="508" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="ser">Prompts</text>
+<text x="226" y="550" font-size="21" fill="#4053a0" font-weight="700" text-anchor="middle" class="txt">冻结候选 Agent</text>
+<text x="226" y="579" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">下一代运行结束后评估</text>
+<path d="M107 482H30V26Q30 16 41 16H465V90H380V106" stroke="#4053a0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow2)" />
+<rect x="16" y="168" width="28" height="136" rx="7" fill="#f5f6fc" stroke="none" stroke-width="1.4"/>
+<g transform="translate(30 236) rotate(-90)">
+<text x="0" y="6" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="txt">下一代配置</text>
+</g>
+<path d="M835 264V308" stroke="#486175" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow4)" stroke-dasharray="5 6"/>
+<text x="852" y="289" font-size="15" fill="#486175" font-weight="500" text-anchor="start" class="txt">精度失败</text>
+<text x="1106" y="301" font-size="16" fill="#007568" font-weight="600" text-anchor="middle" class="txt">最佳源码跨代继承</text>
+</g></svg>
+  </div>
+  <figcaption><span class="label">图 1</span>绿色回路保留最佳源码，蓝色回路更新 Agent 配置。</figcaption>
+</figure>
+<section id="kernel-results" class="outcome" aria-labelledby="duration-title">
+<h2 id="duration-title"><em>01</em>算子优化结果 <span>Kernel RSI</span></h2><div class="dur-key">Task Duration（ms） · 初始版 V0 与 10 轮优化<span>候选实测</span><span>保留的最佳版</span></div>
+<div class="dur-grid">
+<article><h3>AggregateHiddenGrad<span>14.48 → 2.64 ms</span></h3><svg viewBox="0 0 554 249" role="img" aria-label="AggregateHiddenGrad 初始版至最佳版 14.48 → 2.64 ms">
+<path d="M54 211.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="216.0" text-anchor="end" fill="#526675">0</text>
+<path d="M54 165.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="170.0" text-anchor="end" fill="#526675">4</text>
+<path d="M54 119.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="124.0" text-anchor="end" fill="#526675">8</text>
+<path d="M54 73.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="78.0" text-anchor="end" fill="#526675">12</text>
+<path d="M54 27.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="32.0" text-anchor="end" fill="#526675">16</text>
+<polyline points="54,44.53 102,102.63 150,134.49 198,137.47 246,155.7 294,157.36 342,168.6 390,170.75 438,171.16 486,172.28 534,180.63" fill="none" stroke="#b05c24" stroke-width="2.3" stroke-dasharray="6 5" stroke-linejoin="round"/>
+<polyline points="54,44.53 102,102.63 150,134.49 198,137.47 246,155.7 294,157.36 342,168.6 390,170.75 438,171.16 486,172.28 534,180.63" fill="none" stroke="#007568" stroke-width="3.4" stroke-linejoin="round"/>
+<text x="54" y="237" text-anchor="middle" fill="#526675">V0</text>
+<circle cx="54" cy="44.53" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>V0 · 实测 14.476 ms · 保留 14.476 ms</title></circle>
+<text x="102" y="237" text-anchor="middle" fill="#526675">1</text>
+<circle cx="102" cy="102.63" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 1 轮 · 实测 9.423 ms · 保留 9.423 ms</title></circle>
+<text x="150" y="237" text-anchor="middle" fill="#526675">2</text>
+<circle cx="150" cy="134.49" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 2 轮 · 实测 6.653 ms · 保留 6.653 ms</title></circle>
+<text x="198" y="237" text-anchor="middle" fill="#526675">3</text>
+<circle cx="198" cy="137.47" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 3 轮 · 实测 6.394 ms · 保留 6.394 ms</title></circle>
+<text x="246" y="237" text-anchor="middle" fill="#526675">4</text>
+<circle cx="246" cy="155.7" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 4 轮 · 实测 4.809 ms · 保留 4.809 ms</title></circle>
+<text x="294" y="237" text-anchor="middle" fill="#526675">5</text>
+<circle cx="294" cy="157.36" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 5 轮 · 实测 4.664 ms · 保留 4.664 ms</title></circle>
+<text x="342" y="237" text-anchor="middle" fill="#526675">6</text>
+<circle cx="342" cy="168.6" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 6 轮 · 实测 3.687 ms · 保留 3.687 ms</title></circle>
+<text x="390" y="237" text-anchor="middle" fill="#526675">7</text>
+<circle cx="390" cy="170.75" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 7 轮 · 实测 3.500 ms · 保留 3.500 ms</title></circle>
+<text x="438" y="237" text-anchor="middle" fill="#526675">8</text>
+<circle cx="438" cy="171.16" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 8 轮 · 实测 3.465 ms · 保留 3.465 ms</title></circle>
+<text x="486" y="237" text-anchor="middle" fill="#526675">9</text>
+<circle cx="486" cy="172.28" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 9 轮 · 实测 3.367 ms · 保留 3.367 ms</title></circle>
+<text x="534" y="237" text-anchor="middle" fill="#526675">10</text>
+<circle cx="534" cy="180.63" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 10 轮 · 实测 2.641 ms · 保留 2.641 ms</title></circle>
+</svg></article>
+<article><h3>NMS<span>43.48 → 16.11 ms</span></h3><svg viewBox="0 0 554 249" role="img" aria-label="NMS 初始版至最佳版 43.48 → 16.11 ms">
+<path d="M54 211.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="216.0" text-anchor="end" fill="#526675">10</text>
+<path d="M54 165.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="170.0" text-anchor="end" fill="#526675">20</text>
+<path d="M54 119.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="124.0" text-anchor="end" fill="#526675">30</text>
+<path d="M54 73.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="78.0" text-anchor="end" fill="#526675">40</text>
+<path d="M54 27.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="32.0" text-anchor="end" fill="#526675">50</text>
+<polyline points="54,57.01 102,94.73 150,114.2 198,169.19 246,172.01 294,180.38 342,180.64 390,177.32 438,182.59 486,182.24 534,182.87" fill="none" stroke="#b05c24" stroke-width="2.3" stroke-dasharray="6 5" stroke-linejoin="round"/>
+<polyline points="54,57.01 102,57.01 150,114.2 198,169.19 246,172.01 294,180.38 342,180.64 390,180.64 438,182.59 486,182.59 534,182.87" fill="none" stroke="#007568" stroke-width="3.4" stroke-linejoin="round"/>
+<text x="54" y="237" text-anchor="middle" fill="#526675">V0</text>
+<circle cx="54" cy="57.01" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>V0 · 实测 43.476 ms · 保留 43.476 ms</title></circle>
+<text x="102" y="237" text-anchor="middle" fill="#526675">1</text>
+<circle cx="102" cy="57.01" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 1 轮 · 实测 35.276 ms · 保留 43.476 ms</title></circle>
+<circle cx="102" cy="94.73" r="4.6" fill="white" stroke="#b05c24" stroke-width="2"><title>第 1 轮 · 实测 35.276 ms · 保留 43.476 ms</title></circle>
+<text x="150" y="237" text-anchor="middle" fill="#526675">2</text>
+<circle cx="150" cy="114.2" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 2 轮 · 实测 31.044 ms · 保留 31.044 ms</title></circle>
+<text x="198" y="237" text-anchor="middle" fill="#526675">3</text>
+<circle cx="198" cy="169.19" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 3 轮 · 实测 19.090 ms · 保留 19.090 ms</title></circle>
+<text x="246" y="237" text-anchor="middle" fill="#526675">4</text>
+<circle cx="246" cy="172.01" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 4 轮 · 实测 18.476 ms · 保留 18.476 ms</title></circle>
+<text x="294" y="237" text-anchor="middle" fill="#526675">5</text>
+<circle cx="294" cy="180.38" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 5 轮 · 实测 16.657 ms · 保留 16.657 ms</title></circle>
+<text x="342" y="237" text-anchor="middle" fill="#526675">6</text>
+<circle cx="342" cy="180.64" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 6 轮 · 实测 16.600 ms · 保留 16.600 ms</title></circle>
+<text x="390" y="237" text-anchor="middle" fill="#526675">7</text>
+<circle cx="390" cy="180.64" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 7 轮 · 实测 17.321 ms · 保留 16.600 ms</title></circle>
+<circle cx="390" cy="177.32" r="4.6" fill="white" stroke="#b05c24" stroke-width="2"><title>第 7 轮 · 实测 17.321 ms · 保留 16.600 ms</title></circle>
+<text x="438" y="237" text-anchor="middle" fill="#526675">8</text>
+<circle cx="438" cy="182.59" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 8 轮 · 实测 16.176 ms · 保留 16.176 ms</title></circle>
+<text x="486" y="237" text-anchor="middle" fill="#526675">9</text>
+<circle cx="486" cy="182.59" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 9 轮 · 实测 16.252 ms · 保留 16.176 ms</title></circle>
+<circle cx="486" cy="182.24" r="4.6" fill="white" stroke="#b05c24" stroke-width="2"><title>第 9 轮 · 实测 16.252 ms · 保留 16.176 ms</title></circle>
+<text x="534" y="237" text-anchor="middle" fill="#526675">10</text>
+<circle cx="534" cy="182.87" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 10 轮 · 实测 16.114 ms · 保留 16.114 ms</title></circle>
+</svg></article>
+<article><h3>Scatter<span>4.65 → 2.92 ms</span></h3><svg viewBox="0 0 554 249" role="img" aria-label="Scatter 初始版至最佳版 4.65 → 2.92 ms">
+<path d="M54 211.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="216.0" text-anchor="end" fill="#526675">2.5</text>
+<path d="M54 165.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="170.0" text-anchor="end" fill="#526675">3.1</text>
+<path d="M54 119.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="124.0" text-anchor="end" fill="#526675">3.7</text>
+<path d="M54 73.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="78.0" text-anchor="end" fill="#526675">4.3</text>
+<path d="M54 27.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="32.0" text-anchor="end" fill="#526675">4.9</text>
+<polyline points="54,46.43 102,61.56 150,82.09 198,107.87 246,112.87 294,114.31 342,112.61 390,167.18 438,165.77 486,165.64 534,178.77" fill="none" stroke="#b05c24" stroke-width="2.3" stroke-dasharray="6 5" stroke-linejoin="round"/>
+<polyline points="54,46.43 102,61.56 150,82.09 198,107.87 246,112.87 294,112.87 342,112.87 390,167.18 438,167.18 486,167.18 534,178.77" fill="none" stroke="#007568" stroke-width="3.4" stroke-linejoin="round"/>
+<text x="54" y="237" text-anchor="middle" fill="#526675">V0</text>
+<circle cx="54" cy="46.43" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>V0 · 实测 4.647 ms · 保留 4.647 ms</title></circle>
+<text x="102" y="237" text-anchor="middle" fill="#526675">1</text>
+<circle cx="102" cy="61.56" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 1 轮 · 实测 4.449 ms · 保留 4.449 ms</title></circle>
+<text x="150" y="237" text-anchor="middle" fill="#526675">2</text>
+<circle cx="150" cy="82.09" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 2 轮 · 实测 4.181 ms · 保留 4.181 ms</title></circle>
+<text x="198" y="237" text-anchor="middle" fill="#526675">3</text>
+<circle cx="198" cy="107.87" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 3 轮 · 实测 3.845 ms · 保留 3.845 ms</title></circle>
+<text x="246" y="237" text-anchor="middle" fill="#526675">4</text>
+<circle cx="246" cy="112.87" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 4 轮 · 实测 3.780 ms · 保留 3.780 ms</title></circle>
+<text x="294" y="237" text-anchor="middle" fill="#526675">5</text>
+<circle cx="294" cy="112.87" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 5 轮 · 实测 3.761 ms · 保留 3.780 ms</title></circle>
+<circle cx="294" cy="114.31" r="4.6" fill="white" stroke="#b05c24" stroke-width="2"><title>第 5 轮 · 实测 3.761 ms · 保留 3.780 ms</title></circle>
+<text x="342" y="237" text-anchor="middle" fill="#526675">6</text>
+<circle cx="342" cy="112.87" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 6 轮 · 实测 3.783 ms · 保留 3.780 ms</title></circle>
+<circle cx="342" cy="112.61" r="4.6" fill="white" stroke="#b05c24" stroke-width="2"><title>第 6 轮 · 实测 3.783 ms · 保留 3.780 ms</title></circle>
+<text x="390" y="237" text-anchor="middle" fill="#526675">7</text>
+<circle cx="390" cy="167.18" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 7 轮 · 实测 3.072 ms · 保留 3.072 ms</title></circle>
+<text x="438" y="237" text-anchor="middle" fill="#526675">8</text>
+<circle cx="438" cy="167.18" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 8 轮 · 实测 3.090 ms · 保留 3.072 ms</title></circle>
+<circle cx="438" cy="165.77" r="4.6" fill="white" stroke="#b05c24" stroke-width="2"><title>第 8 轮 · 实测 3.090 ms · 保留 3.072 ms</title></circle>
+<text x="486" y="237" text-anchor="middle" fill="#526675">9</text>
+<circle cx="486" cy="167.18" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 9 轮 · 实测 3.092 ms · 保留 3.072 ms</title></circle>
+<circle cx="486" cy="165.64" r="4.6" fill="white" stroke="#b05c24" stroke-width="2"><title>第 9 轮 · 实测 3.092 ms · 保留 3.072 ms</title></circle>
+<text x="534" y="237" text-anchor="middle" fill="#526675">10</text>
+<circle cx="534" cy="178.77" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 10 轮 · 实测 2.920 ms · 保留 2.920 ms</title></circle>
+</svg></article>
+<article><h3>LinearCrossEntropy<span>712.43 → 376.98 ms</span></h3><svg viewBox="0 0 554 249" role="img" aria-label="LinearCrossEntropy 初始版至最佳版 712.43 → 376.98 ms">
+<path d="M54 211.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="216.0" text-anchor="end" fill="#526675">300</text>
+<path d="M54 165.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="170.0" text-anchor="end" fill="#526675">425</text>
+<path d="M54 119.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="124.0" text-anchor="end" fill="#526675">550</text>
+<path d="M54 73.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="78.0" text-anchor="end" fill="#526675">675</text>
+<path d="M54 27.0H534" stroke="#dbe4e7" stroke-dasharray="4 4"/><text x="44" y="32.0" text-anchor="end" fill="#526675">800</text>
+<polyline points="54,59.23 102,124.45 150,57.07 198,146.25 246,104.58 294,59.14 342,164.14 390,42.33 438,180.87 486,182.67 534,175.25" fill="none" stroke="#b05c24" stroke-width="2.3" stroke-dasharray="6 5" stroke-linejoin="round"/>
+<polyline points="54,59.23 102,124.45 150,124.45 198,146.25 246,146.25 294,146.25 342,164.14 390,164.14 438,180.87 486,182.67 534,182.67" fill="none" stroke="#007568" stroke-width="3.4" stroke-linejoin="round"/>
+<text x="54" y="237" text-anchor="middle" fill="#526675">V0</text>
+<circle cx="54" cy="59.23" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>V0 · 实测 712.428 ms · 保留 712.428 ms</title></circle>
+<text x="102" y="237" text-anchor="middle" fill="#526675">1</text>
+<circle cx="102" cy="124.45" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 1 轮 · 实测 535.202 ms · 保留 535.202 ms</title></circle>
+<text x="150" y="237" text-anchor="middle" fill="#526675">2</text>
+<circle cx="150" cy="124.45" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 2 轮 · 实测 718.295 ms · 保留 535.202 ms</title></circle>
+<circle cx="150" cy="57.07" r="4.6" fill="white" stroke="#b05c24" stroke-width="2"><title>第 2 轮 · 实测 718.295 ms · 保留 535.202 ms</title></circle>
+<text x="198" y="237" text-anchor="middle" fill="#526675">3</text>
+<circle cx="198" cy="146.25" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 3 轮 · 实测 475.958 ms · 保留 475.958 ms</title></circle>
+<text x="246" y="237" text-anchor="middle" fill="#526675">4</text>
+<circle cx="246" cy="146.25" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 4 轮 · 实测 589.184 ms · 保留 475.958 ms</title></circle>
+<circle cx="246" cy="104.58" r="4.6" fill="white" stroke="#b05c24" stroke-width="2"><title>第 4 轮 · 实测 589.184 ms · 保留 475.958 ms</title></circle>
+<text x="294" y="237" text-anchor="middle" fill="#526675">5</text>
+<circle cx="294" cy="146.25" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 5 轮 · 实测 712.656 ms · 保留 475.958 ms</title></circle>
+<circle cx="294" cy="59.14" r="4.6" fill="white" stroke="#b05c24" stroke-width="2"><title>第 5 轮 · 实测 712.656 ms · 保留 475.958 ms</title></circle>
+<text x="342" y="237" text-anchor="middle" fill="#526675">6</text>
+<circle cx="342" cy="164.14" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 6 轮 · 实测 427.330 ms · 保留 427.330 ms</title></circle>
+<text x="390" y="237" text-anchor="middle" fill="#526675">7</text>
+<circle cx="390" cy="164.14" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 7 轮 · 实测 758.346 ms · 保留 427.330 ms</title></circle>
+<circle cx="390" cy="42.33" r="4.6" fill="white" stroke="#b05c24" stroke-width="2"><title>第 7 轮 · 实测 758.346 ms · 保留 427.330 ms</title></circle>
+<text x="438" y="237" text-anchor="middle" fill="#526675">8</text>
+<circle cx="438" cy="180.87" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 8 轮 · 实测 381.883 ms · 保留 381.883 ms</title></circle>
+<text x="486" y="237" text-anchor="middle" fill="#526675">9</text>
+<circle cx="486" cy="182.67" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 9 轮 · 实测 376.977 ms · 保留 376.977 ms</title></circle>
+<text x="534" y="237" text-anchor="middle" fill="#526675">10</text>
+<circle cx="534" cy="182.67" r="4.6" fill="#007568" stroke="white" stroke-width="1.6"><title>第 10 轮 · 实测 397.158 ms · 保留 376.977 ms</title></circle>
+<circle cx="534" cy="175.25" r="4.6" fill="white" stroke="#b05c24" stroke-width="2"><title>第 10 轮 · 实测 397.158 ms · 保留 376.977 ms</title></circle>
+</svg></article>
+</div></section>
+<section id="agent-lessons" class="outcome" aria-labelledby="lessons-title">
+<h2 id="lessons-title"><em>02</em>Agent 进化结果 <span>Agent RSI</span></h2>
+<p class="summary"><b>15 条优化策略</b> · 5 条实施建议 · 3 条编译修复建议</p>
+<div class="lesson-list">
+<details><summary><em>策略</em><strong>复用数据</strong><span>把不变的读取移出循环，让多个输出共享输入和类型转换结果。</span></summary><div class="checks"><article><h4>把循环不变的系数读取和转换移到外层</h4><p>同一通道或行内多次读取相同系数，地址和类型转换不随内层迭代变化。在首次有效消费前加载并转换，限定在最短的共享作用域内。</p><p>风险：跨批持有可能延长槽占用和标量活跃期。</p><small>相关算子　AggregateHiddenGrad · ImageResizeNormalize · SelectiveScan</small></article><article><h4>独立累加器共享操作数</h4><p>多个独立输出按相同的归约次序使用同一输入或系数。沿独立输出轴配组，在一次归约循环内共享读取，每个输出维持原累加次序。</p><p>风险：分组过宽可能增加活跃状态、尾组成本或减少并行任务。</p><small>相关算子　MhcPostGrad · SparseLightningIndexerGradKLLossEnhance</small></article><article><h4>按输入类型选择复用范围</h4><p>不同类型的读取、解码或转换成本差异大，同一份转换结果有多个消费者。按通用 dtype 分派，仅在有重复转换的路径共享已解码值，其他路径保持原布局。</p><p>风险：仅凭容量可放下就扩大驻留，可能增加活跃状态却没有足够的重复消费。</p><small>相关算子　CompressedSparseAttentionCore · LinearCrossEntropy</small></article></div></details>
+<details><summary><em>策略</em><strong>减少搬运</strong><span>合并连续行，调整分块宽度，在按需读取与批量搬运之间选择。</span></summary><div class="checks"><article><h4>合并紧邻完整行的搬运</h4><p>连续多行在 GM 和 UB 中的有效区间均紧密相接。在现有容量中合并相邻记录的读取或输出行的写回，尾段单独核算。</p><p>风险：描述符减少可能被等待、填充和槽占用抵消。</p><small>相关算子　ArgMax · ImageResizeNormalize</small></article><article><h4>联合调整 Tile 和连续搬运宽度</h4><p>同一连续区间被相邻小片切开，且 UB 有足够可复用空间。沿连续维扩大每次覆盖区间，保留现有预取和双缓冲所需空间。</p><p>风险：增大片宽可能加重尾差或降低并行度。</p><small>相关算子　GridSampler3D · QuantMatmul · ScatterBlockUpdate</small></article><article><h4>按有效工作量选择搬运路径</h4><p>输入覆盖与实际输出数量不成比例，或稀疏更新和连续整行更新共享一条路径。从通用尺寸和可证明的访问范围估算有效工作量，在按需访问与批量搬运间选择。</p><p>风险：粗略的稀疏度下界未必代表每核实际工作量，分派和离散访存也有成本。</p><small>相关算子　GridSampler3D · ScatterBlockUpdate</small></article></div></details>
+<details><summary><em>策略</em><strong>均衡核间负载</strong><span>沿独立输出重新分配任务，缩短最忙核的执行时间。</span></summary><div class="checks"><article><h4>按独立输出重分最忙核的工作</h4><p>输出可独占写入，当前批宽或分段使部分核空闲或最忙核串行处理过多工作。用对齐输出段重新计算任务粒度，把最忙核的完整段分给空闲核。</p><p>风险：段数均衡仍可能造成工作量不均，拆分还会引入重复读取。</p><small>相关算子　AggregateHiddenGrad · ArgMax · MlaProlog</small></article></div></details>
+<details><summary><em>策略</em><strong>重叠计算与搬运</strong><span>提前搬入下一块数据，在共同依赖处合并等待。</span></summary><div class="checks"><article><h4>在首次消费前提交独立搬入</h4><p>现有队列有可用槽，后续搬入地址可提前计算且当前计算不依赖该输入。将独立搬入提交提前，等到首次消费前再满足对应依赖。</p><p>风险：队列满、共享屏障或短行可能抵消重叠。</p><small>相关算子　ApplyRotaryPosEmb · Conv2D · Gather</small></article><article><h4>同一依赖边界合并等待</h4><p>独立操作的结果在同一阶段首次消费。先发射独立操作，在共同消费者前保留覆盖全部生产者的同步。</p><p>风险：粗粒度等待可能阻塞已就绪的数据或延迟槽复用。</p><small>相关算子　Gather · MhcSinkhorn</small></article></div></details>
+<details><summary><em>策略</em><strong>减少冗余计算</strong><span>消除重复初始化和分支，跨行复用系数，合并相邻计算。</span></summary><div class="checks"><article><h4>用首次有效归约结果初始化目标</h4><p>首次有效计算能完整定义目标，原路径先清零再累加。首个有效块直接写入目标，后续块按原顺序累加。</p><p>风险：空段、尾部未覆盖、负零和特殊值可能改变语义，额外分支可能抵消收益。</p><small>相关算子　GQA · Softmax</small></article><article><h4>按有效向量块界定计算范围</h4><p>矩形或填充行中实际有效列少于物理行距。从有效 lane 数推导合法向量块与末块掩码，保留归约所需填充值。</p><p>风险：截短尾部可能增加掩码设置和分段发射。</p><small>相关算子　Cummin · DynamicQuant</small></article><article><h4>跨行 repeat 复用广播系数</h4><p>相邻行的元素操作独立且使用同一列段的系数。数据和输出按实际行距推进，共享操作数按 SDK 允许的重复步长复用。</p><p>风险：步长字段不足、尾行拆分和中间量驻留可能增加成本。</p><small>相关算子　AddRmsNormDynamicQuant · MhcSinkhorn</small></article><article><h4>把稳定分支移到入口分派</h4><p>合法参数在整次调用中固定，内层循环重复判断相同条件。按通用参数在入口选择等价实现，保留动态回退和边界路径。</p><p>风险：额外分派和代码膨胀可能超过内层节省。</p><small>相关算子　FusedCausalConv1d · KvCacheAppend</small></article><article><h4>自然对齐时合并窄标量读取</h4><p>相邻窄元素连续、自然对齐，后续标量处理能保持原始位型。按允许的访问宽度合并加载，按原序解码，未对齐和尾部走安全路径。</p><p>风险：解包与分支成本可能超过少量读取的收益。</p><small>相关算子　ImageResizeNormalize · LinearCrossEntropy</small></article><article><h4>融合相邻步骤并传递局部状态</h4><p>相邻步骤共享输入或产生仅供紧邻步骤使用的状态。在依赖允许范围内合并相邻步骤，保留原始精度、求值顺序和可见输出。</p><p>风险：过度展开会延长依赖链和增加寄存器压力。</p><small>相关算子　DynamicMxQuant · SelectiveScan</small></article></div></details>
+<details><summary><em>实施</em><strong>核对代码改动</strong><span>检查预取顺序、向量步长、跨核写入、加载方式和修改位置。</span></summary><div class="checks"><article><h4>预取下一块输入</h4><p>分别检查首块、稳态和末块的队列空槽、释放顺序及同步屏障，确认搬入能与计算重叠。</p><small><b>2 次接受、1 次性能未达标</b>　StridedSlice · Conv3DBackpropFilter · MLA</small></article><article><h4>合并跨行向量计算</h4><p>按 SDK 规定的单位换算 UB 行距，核对共享系数的零步长、repeat 上限和尾行尾列范围。</p><small><b>2 次接受</b>　MhcSinkhorn · AddRmsNormDynamicQuant</small></article><article><h4>重新分配核间任务</h4><p>逐块核对输出归属和实际写入地址，确保每个输出只有一个写者，并检查最终状态的分片偏移。</p><small><b>3 次精度失败</b>　AggregateHidden · SelectiveScan · KimiDeltaAttention</small></article><article><h4>合并窄标量读取</h4><p>分别记录 GM 加载宽度和寄存器解包变化。若声称减少搬运，还需指出源、目标及搬运指令。</p><small><b>2 次实施校验未通过</b>　AttentionResidual · Q4_0DequantMatmul</small></article><article><h4>移动调用点</h4><p>对照父版差异定位真正改动的函数与分支。只有调用点变化时，记录调用者。</p><small><b>3 次实施校验未通过</b>　KvCacheAppend · Gather · Gcd</small></article></div></details>
+<details><summary><em>修复</em><strong>核对接口声明</strong><span>检查队列分配、函数重载和参数初始化。</span></summary><div class="checks"><article><h4>归约队列分配失败</h4><p>若 AllocTensor 无匹配函数，按 SDK 声明核对队列类型、const 限定、模板参数与实参。</p><small><b>2 次编译失败</b>　UnsortedSegmentSum · ArgMax</small></article><article><h4>设备端重载匹配失败</h4><p>展开模板，逐项对照 lambda 或 readf 的参数个数、元素类型及指针和引用限定。</p><small><b>2 次编译失败</b>　Conv2D · MhcPostGrad</small></article><article><h4>参数初始化失败</h4><p>按 SDK 声明核对 BF16 搬运参数的数量、顺序与类型。局部 const float 在定义时赋初值。</p><small><b>2 次编译失败</b>　CrossEntropyLoss · CategoricalEmbeddingBag</small></article></div></details>
+</div>
+
+</section>
+<h2>Codex 在双层循环中的分工</h2>
+<p class="role-order">控制器生成瓶颈报告后，若同一父版的最近两次完整评测中出现已确认的预测偏差或性能回退，可先调用 Critic。每个父版最多一次。其余轮次直接进入策略规划。</p>
+<table>
+  <caption><span class="label">表 1</span>内层四个角色与外层经验归纳角色</caption>
+  <colgroup><col style="width:21%"><col style="width:25%"><col style="width:28%"><col style="width:26%"></colgroup>
+  <thead><tr><th scope="col">角色</th><th scope="col">核心职责</th><th scope="col">主要输入</th><th scope="col">预期输出</th></tr></thead>
+  <tbody><tr><th scope="row">历史反思与探索<span lang="en">Critic Agent</span></th><td data-label="核心职责">规划前按需复核历史假设，寻找遗漏方向</td><td data-label="主要输入">瓶颈报告、历史方案、预测偏差与性能回退</td><td data-label="预期输出">反证、待核查的成本与备选方向</td></tr>
+<tr><th scope="row">策略规划<span lang="en">Planning Agent</span></th><td data-label="核心职责">每轮选定一个主假设，设计验证方案</td><td data-label="主要输入">完整源码、硬件与用例、瓶颈报告、知识及可用的探索建议</td><td data-label="预期输出">优化策略、逐例收益预测，或空策略及依据</td></tr>
+<tr><th scope="row">代码实施<span lang="en">Implementation Agent</span></th><td data-label="核心职责">在子版本中落实冻结策略</td><td data-label="主要输入">父版源码、冻结策略、SDK 与修改约束</td><td data-label="预期输出">Kernel 代码补丁与实施记录</td></tr>
+<tr><th scope="row">编译修复<span lang="en">Compile Fix Agent</span></th><td data-label="核心职责">按编译器诊断修复错误，每轮最多 3 次</td><td data-label="主要输入">失败源码、编译器诊断与原策略</td><td data-label="预期输出">原策略范围内的修复补丁与更新记录</td></tr>
+<tr><th scope="row" style="color:#3c518b">代际经验归纳<span lang="en">Evolution Agent</span></th><td data-label="核心职责">整代结束后提炼跨算子经验</td><td data-label="主要输入">全代统计、代表性实验和既有经验</td><td data-label="预期输出">附适用条件与证据的优化建议，或对旧经验的修订</td></tr>
+</tbody></table>
+
+<section id="model-rsi" aria-labelledby="model-title">
+<h2 id="model-title">面向完整算子优化流程的专属模型训练 <span>拟议扩展</span></h2>
+<figure>
+  
+  <div class="scroll diagram-wrap" tabindex="0" aria-label="算子、Agent 与专属模型三层循环，可横向滚动">
+<svg xmlns="http://www.w3.org/2000/svg" width="1488" height="980" viewBox="-48 -32 1488 980" role="img" aria-labelledby="mtitle mdesc">
+<title id="mtitle">OpenRSI 双层循环与专属模型训练（拟议扩展）</title>
+<desc id="mdesc">首代由 Codex 产生实验轨迹。按算子族和源码谱系隔离数据，训练覆盖诊断、历史反思与探索、规划、实施、修复、实验复盘与经验归纳的多任务模型。通过离线验证后，在下一代正常运行中冻结并评估候选模型。通过则晋升，否则回退。新轨迹按原分区回流。</desc>
+<style>.mdl text{font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif}.mdl .serif{font-family:Georgia,"Noto Serif CJK SC","Songti SC",serif}</style><defs>
+<marker id="ma0" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#17334a"/></marker>
+<marker id="ma1" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#006f63"/></marker>
+<marker id="ma2" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#4053a0"/></marker>
+<marker id="ma3" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#a04d17"/></marker>
+
+<marker id="f2arrow0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#142e43"/></marker>
+<marker id="f2arrow1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#007568"/></marker>
+<marker id="f2arrow2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#4053a0"/></marker>
+<marker id="f2arrow3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#a05018"/></marker>
+<marker id="f2arrow4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#486175"/></marker>
+</defs><g class="mdl">
+<rect x="0" y="0" width="1440" height="940" rx="0" fill="#fff" stroke="none" stroke-width="1.4"/>
+<rect x="12" y="10" width="1416" height="604" rx="16" fill="#f5f6fc" stroke="#c3cbe4" stroke-width="1.4"/>
+<rect x="48" y="23" width="1345" height="333" rx="13" fill="#f0f9f6" stroke="#a0cbc1" stroke-width="1.4"/>
+<rect x="65" y="41" width="34" height="32" rx="5" fill="#007568" stroke="none" stroke-width="1.4"/>
+<text x="82" y="64" font-size="20" fill="#fff" font-weight="700" text-anchor="middle" class="serif">a</text>
+<text x="114" y="65" font-size="24" fill="#007568" font-weight="700" text-anchor="start" class="serif">算子优化</text>
+<text x="230" y="64" font-size="19" fill="#007568" font-weight="600" text-anchor="start" class="serif">Kernel RSI</text>
+<text x="1370" y="64" font-size="17" fill="#007568" font-weight="500" text-anchor="end" class="txt">每题 10 轮    /    每轮至多 1 个主假设    /    5 个固定用例</text>
+<rect x="65" y="383" width="34" height="32" rx="5" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<text x="82" y="406" font-size="20" fill="#fff" font-weight="700" text-anchor="middle" class="serif">b</text>
+<text x="114" y="407" font-size="24" fill="#4053a0" font-weight="700" text-anchor="start" class="serif">经验进化</text>
+<text x="230" y="406" font-size="19" fill="#4053a0" font-weight="600" text-anchor="start" class="serif">Agent RSI</text>
+<text x="1370" y="406" font-size="17" fill="#4053a0" font-weight="500" text-anchor="end" class="txt"></text>
+<path d="M222 156L310 156" stroke="#142e43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow0)" />
+<path d="M442 156L538 156" stroke="#142e43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow0)" />
+<path d="M666 156L765 156" stroke="#142e43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow0)" />
+<path d="M903 156L962 156" stroke="#142e43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow0)" />
+<rect x="120" y="110" width="83" height="64" rx="7" fill="#d0eae4" stroke="#007568" stroke-width="1.4"/>
+<rect x="112" y="118" width="83" height="64" rx="7" fill="#def1ec" stroke="#007568" stroke-width="1.4"/>
+<rect x="104" y="126" width="83" height="64" rx="7" fill="#fff" stroke="#007568" stroke-width="1.4"/>
+<g transform="translate(146 158)">
+<path d="M-13 -12L-26 0 -13 12M13 -12L26 0 13 12M5 -18L-5 18" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+</g>
+<text x="154" y="225" font-size="21" fill="#142e43" font-weight="700" text-anchor="middle" class="txt">瓶颈分析</text>
+<text x="154" y="254" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">最佳源码与历史时延</text>
+<path d="M349 156H371Q383 156 383 143V132Q383 121 395 121H414 M371 156H414" stroke="#486175" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 6"/>
+<path d="M349 156H371Q383 156 383 169V176Q383 187 395 187H415" stroke="#007568" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="343" cy="156" r="10" fill="#007568" stroke="none" stroke-width="2"/>
+<circle cx="418" cy="121" r="6" fill="#fff" stroke="#486175" stroke-width="2"/>
+<circle cx="418" cy="156" r="6" fill="#fff" stroke="#486175" stroke-width="2"/>
+<circle cx="418" cy="187" r="10" fill="#007568" stroke="none" stroke-width="2"/>
+<path d="M413 187l4 4 7 -9" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="380" y="225" font-size="21" fill="#142e43" font-weight="700" text-anchor="middle" class="txt">生成与排序策略</text>
+<text x="380" y="254" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">选择假设 → 逐例预测</text>
+<rect x="554" y="118" width="96" height="76" rx="7" fill="#fff" stroke="#007568" stroke-width="1.4"/>
+<rect x="558" y="123" width="88" height="17" rx="2" fill="#edf3f6" stroke="none" stroke-width="1.4"/>
+<rect x="558" y="145" width="88" height="18" rx="2" fill="#fcece1" stroke="none" stroke-width="1.4"/>
+<rect x="558" y="167" width="88" height="21" rx="2" fill="#d7efe6" stroke="none" stroke-width="1.4"/>
+<path d="M583 132L621 132" stroke="#486175" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M583 154L636 154" stroke="#a05018" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M583 177L614 177" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M565 154H575" stroke="#a05018" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M565 177H575M570 172V182" stroke="#007568" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="602" y="225" font-size="21" fill="#142e43" font-weight="700" text-anchor="middle" class="txt">实施与编译</text>
+<text x="602" y="254" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">冻结策略 → 子版补丁</text>
+<path d="M805 110L805 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M805 193L805 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 126L798 126" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 126L881 126" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M820 110L820 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M820 193L820 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 141L798 141" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 141L881 141" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M835 110L835 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M835 193L835 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 156L798 156" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 156L881 156" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M850 110L850 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M850 193L850 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 171L798 171" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 171L881 171" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M865 110L865 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M865 193L865 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 186L798 186" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 186L881 186" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<rect x="798" y="119" width="74" height="74" rx="7" fill="#fff" stroke="#007568" stroke-width="1.4"/>
+<rect x="806" y="127" width="58" height="58" rx="7" fill="#007568" stroke="none" stroke-width="1.4"/>
+<text x="835" y="162" font-size="19" fill="#fff" font-weight="700" text-anchor="middle" class="serif">NPU</text>
+<text x="835" y="225" font-size="21" fill="#142e43" font-weight="700" text-anchor="middle" class="txt">先精度，后计时</text>
+<text x="835" y="254" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">5 例全过 → 每例 5 次</text>
+<path d="M1022 108L1080 156 1022 204 964 156Z" stroke="#007568" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="#fff" />
+<text x="1022" y="163" font-size="18" fill="#007568" font-weight="700" text-anchor="middle" class="txt">达标？</text>
+<path d="M1080 156H1105Q1116 156 1116 144V129H1181" stroke="#007568" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow1)" />
+<path d="M1116 152V224H1181" stroke="#486175" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow4)" />
+<text x="1147" y="119" font-size="15" fill="#007568" font-weight="400" text-anchor="middle" class="txt">是</text>
+<text x="1147" y="213" font-size="15" fill="#486175" font-weight="400" text-anchor="middle" class="txt">否</text>
+<rect x="1186" y="105" width="176" height="48" rx="7" fill="#007568" stroke="none" stroke-width="1.4"/>
+<text x="1274" y="136" font-size="19" fill="#fff" font-weight="700" text-anchor="middle" class="txt">接受子版</text>
+<rect x="1186" y="200" width="176" height="48" rx="7" fill="#fff" stroke="#93a5b4" stroke-width="1.4"/>
+<text x="1274" y="231" font-size="19" fill="#142e43" font-weight="600" text-anchor="middle" class="txt">保留父版</text>
+<path d="M1362 129H1377V323H158Q154 323 154 317V267" stroke="#007568" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow1)" />
+<path d="M1362 224L1377 224" stroke="#007568" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="1377" cy="224" r="4" fill="#007568" stroke="none" stroke-width="2"/>
+<rect x="366" y="305" width="532" height="35" rx="7" fill="#f0f9f6" stroke="none" stroke-width="1.4"/>
+<text x="632" y="329" font-size="17" fill="#007568" font-weight="600" text-anchor="middle" class="txt">实验复盘   ·   记录逐例偏差与失败证据</text>
+<circle cx="246" cy="156" r="3.5" fill="#a05018"/>
+<path d="M246 156V280H267" stroke="#a05018" stroke-width="1.7" fill="none" stroke-dasharray="5 5" marker-end="url(#f2arrow3)"/>
+<rect x="271" y="266" width="194" height="29" rx="15" fill="#fff0de" stroke="none" stroke-width="1.4"/>
+<text x="380" y="286" font-size="15" fill="#a05018" font-weight="600" text-anchor="middle" class="txt">历史反思与探索（按需）</text>
+<path d="M465 280h12V190h-29" stroke="#a05018" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow3)" stroke-dasharray="5 6"/>
+<rect x="517" y="266" width="170" height="29" rx="15" fill="#fff0de" stroke="none" stroke-width="1.4"/>
+<text x="602" y="286" font-size="15" fill="#a05018" font-weight="600" text-anchor="middle" class="txt">编译修复 ≤ 3 次</text>
+<path d="M687 280h12V190h-29" stroke="#a05018" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow3)" stroke-dasharray="5 6"/>
+<path d="M1274 323V430" stroke="#4053a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow2)" />
+<circle cx="1274" cy="323" r="5" fill="#4053a0" stroke="none" stroke-width="2"/>
+<text x="1115" y="405" font-size="17" fill="#4053a0" font-weight="600" text-anchor="middle" class="txt">60 题 × 10 轮  ·  整代评估</text>
+<path d="M1185 482L1013 482" stroke="#4053a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow2)" />
+<path d="M842 482L714 482" stroke="#4053a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow2)" />
+<path d="M500 482L369 482" stroke="#4053a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow2)" />
+<text x="1098" y="468" font-size="15" fill="#4053a0" font-weight="400" text-anchor="middle" class="txt">全量统计</text>
+<text x="777" y="468" font-size="15" fill="#4053a0" font-weight="400" text-anchor="middle" class="txt">选定父版</text>
+<text x="434" y="468" font-size="15" fill="#4053a0" font-weight="400" text-anchor="middle" class="txt">证据校验</text>
+<rect x="1205" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="444" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="459" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="489" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="504" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="444" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="459" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="489" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="504" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="444" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="459" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="489" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="504" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="444" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="459" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="489" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="504" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="444" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="459" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="489" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="504" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="444" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="459" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="489" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="504" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<text x="1274" y="550" font-size="21" fill="#4053a0" font-weight="700" text-anchor="middle" class="txt">汇总全代轨迹</text>
+<text x="1274" y="579" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">600 轮 + 编译修复记录</text>
+<rect x="863" y="443" width="127" height="76" rx="7" fill="#fff" stroke="#aab6d8" stroke-width="1.4"/>
+<rect x="876" y="455" width="55" height="11" rx="2" fill="#a0add5" stroke="none" stroke-width="1.4"/>
+<rect x="876" y="474" width="90" height="11" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="876" y="493" width="73" height="11" rx="2" fill="#758aca" stroke="none" stroke-width="1.4"/>
+<path d="M954 447L954 514" stroke="#a05018" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 6"/>
+<text x="926" y="550" font-size="21" fill="#4053a0" font-weight="700" text-anchor="middle" class="txt">评估当代系统</text>
+<text x="926" y="579" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">提速 · 编译 · 精度 · 覆盖率</text>
+<path d="M565 456L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="565" cy="456" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M545 494L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="545" cy="494" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M594 516L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="594" cy="516" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M632 448L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="632" cy="448" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M663 491L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="663" cy="491" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<circle cx="604" cy="480" r="18" fill="#4053a0" stroke="none" stroke-width="2"/>
+<path d="M595 480l6 7 13 -15" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="604" y="550" font-size="21" fill="#4053a0" font-weight="700" text-anchor="middle" class="txt">归纳跨算子经验</text>
+<text x="604" y="579" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">策略方法 · 实施与修复建议</text>
+<rect x="108" y="440" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="165" y="464" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="serif">Skills</text>
+<rect x="230" y="440" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="287" y="464" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="serif">Knowledge</text>
+<rect x="108" y="484" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="165" y="508" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="serif">Memory</text>
+<rect x="230" y="484" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="287" y="508" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="serif">Prompts</text>
+<text x="226" y="550" font-size="21" fill="#4053a0" font-weight="700" text-anchor="middle" class="txt">冻结候选 Agent</text>
+<text x="226" y="579" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">下一代运行结束后评估</text>
+<path d="M107 482H30V26Q30 16 41 16H465V90H380V106" stroke="#4053a0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow2)" />
+<rect x="16" y="168" width="28" height="136" rx="7" fill="#f5f6fc" stroke="none" stroke-width="1.4"/>
+<g transform="translate(30 236) rotate(-90)">
+<text x="0" y="6" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="txt">下一代配置</text>
+</g>
+<path d="M835 264V308" stroke="#486175" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#f2arrow4)" stroke-dasharray="5 6"/>
+<text x="852" y="289" font-size="15" fill="#486175" font-weight="500" text-anchor="start" class="txt">精度失败</text>
+<text x="1106" y="301" font-size="16" fill="#007568" font-weight="600" text-anchor="middle" class="txt">最佳源码跨代继承</text>
+
+<rect x="12" y="632" width="1416" height="302" rx="14" fill="#fffbf4" stroke="#e5c39f" stroke-width="1.5"/>
+<rect x="65" y="651" width="36" height="34" rx="5" fill="#8a471b" stroke="none" stroke-width="1.5"/>
+<text x="83" y="676" font-size="20" text-anchor="middle" fill="white" font-weight="700" class="serif">c</text>
+<text x="117" y="677" font-size="24" text-anchor="start" fill="#8a471b" font-weight="700" class="serif">模型训练</text>
+<text x="230" y="676" font-size="19" text-anchor="start" fill="#8a471b" font-weight="600" class="serif">Model RSI</text>
+<rect x="361" y="651" width="109" height="32" rx="16" fill="#f6e2c8" stroke="none" stroke-width="1.5"/>
+<text x="415" y="673" font-size="16" text-anchor="middle" fill="#8a471b" font-weight="600" class="sans">拟议扩展</text>
+<text x="1155" y="675" font-size="17" text-anchor="end" fill="#8a471b" font-weight="500" class="sans">代际间训练  ·  代内冻结权重  ·  七项能力联合训练</text>
+<path d="M1274 591V704" stroke="#a04d17" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#ma3)"/>
+<text x="1290" y="661" font-size="15" text-anchor="start" fill="#a04d17" font-weight="600" class="sans">全量记录</text>
+<path d="M1191 757H1080" stroke="#a04d17" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#ma3)"/>
+<text x="1135.5" y="742" font-size="15" text-anchor="middle" fill="#8a471b" font-weight="500" class="sans">核验</text>
+<path d="M896 757H786" stroke="#a04d17" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#ma3)"/>
+<text x="841.0" y="742" font-size="15" text-anchor="middle" fill="#8a471b" font-weight="500" class="sans">训练集</text>
+<path d="M599 757H491" stroke="#a04d17" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#ma3)"/>
+<text x="545.0" y="742" font-size="15" text-anchor="middle" fill="#8a471b" font-weight="500" class="sans">候选权重</text>
+<path d="M304 757H239" stroke="#a04d17" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#ma3)"/>
+<text x="271.5" y="742" font-size="15" text-anchor="middle" fill="#8a471b" font-weight="500" class="sans">通过</text>
+<rect x="1223" y="730" width="114" height="74" rx="5" fill="#f8e5cf" stroke="#c78347" stroke-width="1.5"/>
+<rect x="1217" y="724" width="114" height="74" rx="5" fill="#f8e5cf" stroke="#c78347" stroke-width="1.5"/>
+<rect x="1211" y="718" width="114" height="74" rx="5" fill="white" stroke="#c78347" stroke-width="1.5"/>
+<circle cx="1226" cy="734" r="3.4" fill="#a04d17"/>
+<text x="1238" y="740" font-size="15" text-anchor="start" fill="#17334a" font-weight="500" class="sans">父版与策略</text>
+<circle cx="1226" cy="755" r="3.4" fill="#a04d17"/>
+<text x="1238" y="761" font-size="15" text-anchor="start" fill="#17334a" font-weight="500" class="sans">补丁与日志</text>
+<circle cx="1226" cy="776" r="3.4" fill="#a04d17"/>
+<text x="1238" y="782" font-size="15" text-anchor="start" fill="#17334a" font-weight="500" class="sans">五例回执</text>
+<text x="1274" y="837" font-size="22" text-anchor="middle" fill="#17334a" font-weight="700" class="sans">关联实验轨迹</text>
+<text x="1274" y="868" font-size="17" text-anchor="middle" fill="#425e70" font-weight="400" class="sans">指纹、策略、补丁与回执</text>
+<text x="945" y="732" font-size="15" text-anchor="middle" fill="#17334a" font-weight="500" class="sans">训练</text>
+<rect x="974" y="719" width="10" height="15" rx="2" fill="#a04d17" stroke="none" stroke-width="1.5"/>
+<rect x="987" y="719" width="10" height="15" rx="2" fill="#a04d17" stroke="none" stroke-width="1.5"/>
+<rect x="1000" y="719" width="10" height="15" rx="2" fill="#a04d17" stroke="none" stroke-width="1.5"/>
+<rect x="1013" y="719" width="10" height="15" rx="2" fill="#a04d17" stroke="none" stroke-width="1.5"/>
+<rect x="1026" y="719" width="10" height="15" rx="2" fill="#a04d17" stroke="none" stroke-width="1.5"/>
+<rect x="1039" y="719" width="10" height="15" rx="2" fill="#a04d17" stroke="none" stroke-width="1.5"/>
+<text x="945" y="763" font-size="15" text-anchor="middle" fill="#17334a" font-weight="500" class="sans">验证</text>
+<rect x="974" y="750" width="10" height="15" rx="2" fill="#cf945e" stroke="none" stroke-width="1.5"/>
+<rect x="987" y="750" width="10" height="15" rx="2" fill="#cf945e" stroke="none" stroke-width="1.5"/>
+<rect x="1000" y="750" width="10" height="15" rx="2" fill="#cf945e" stroke="none" stroke-width="1.5"/>
+<rect x="1013" y="750" width="10" height="15" rx="2" fill="#cf945e" stroke="none" stroke-width="1.5"/>
+<text x="945" y="794" font-size="15" text-anchor="middle" fill="#17334a" font-weight="500" class="sans">留出</text>
+<rect x="974" y="781" width="10" height="15" rx="2" fill="#8c9eae" stroke="none" stroke-width="1.5"/>
+<rect x="987" y="781" width="10" height="15" rx="2" fill="#8c9eae" stroke="none" stroke-width="1.5"/>
+<text x="985" y="837" font-size="22" text-anchor="middle" fill="#17334a" font-weight="700" class="sans">隔离与筛选</text>
+<text x="985" y="868" font-size="17" text-anchor="middle" fill="#425e70" font-weight="400" class="sans">同源分组，按任务筛选</text>
+<path d="M628 727L681 715" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 727L681 743" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 727L681 771" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 727L681 799" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 757L681 715" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 757L681 743" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 757L681 771" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 757L681 799" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 787L681 715" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 787L681 743" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 787L681 771" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 787L681 799" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 715L734 737" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 715L734 777" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 743L734 737" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 743L734 777" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 771L734 737" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 771L734 777" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 799L734 737" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 799L734 777" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="628" cy="727" r="7.2" fill="#c98244"/>
+<circle cx="628" cy="757" r="7.2" fill="#c98244"/>
+<circle cx="628" cy="787" r="7.2" fill="#c98244"/>
+<circle cx="681" cy="715" r="7.2" fill="#a04d17"/>
+<circle cx="681" cy="743" r="7.2" fill="#a04d17"/>
+<circle cx="681" cy="771" r="7.2" fill="#a04d17"/>
+<circle cx="681" cy="799" r="7.2" fill="#a04d17"/>
+<circle cx="734" cy="737" r="7.2" fill="#c98244"/>
+<circle cx="734" cy="777" r="7.2" fill="#c98244"/>
+<text x="681" y="837" font-size="22" text-anchor="middle" fill="#17334a" font-weight="700" class="sans">多任务微调</text>
+<text x="681" y="868" font-size="17" text-anchor="middle" fill="#425e70" font-weight="400" class="sans">SFT 示范学习 + 偏好优化</text>
+<rect x="349" y="713" width="111" height="86" rx="7" fill="white" stroke="#cf945e" stroke-width="1.5"/>
+<path d="M360 732l5 5 10 -12" stroke="#006f63" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<text x="386" y="738" font-size="15" text-anchor="start" fill="#17334a" font-weight="500" class="sans">策略证据</text>
+<path d="M360 757l5 5 10 -12" stroke="#006f63" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<text x="386" y="763" font-size="15" text-anchor="start" fill="#17334a" font-weight="500" class="sans">补丁合规</text>
+<path d="M360 782l5 5 10 -12" stroke="#006f63" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<text x="386" y="788" font-size="15" text-anchor="start" fill="#17334a" font-weight="500" class="sans">预测误差</text>
+<text x="404" y="837" font-size="22" text-anchor="middle" fill="#17334a" font-weight="700" class="sans">离线验证</text>
+<text x="404" y="868" font-size="17" text-anchor="middle" fill="#425e70" font-weight="400" class="sans">逐项验证七种能力</text>
+<path d="M404 876V904H681V877" stroke="#a04d17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#ma3)" stroke-dasharray="6 6"/>
+<rect x="461" y="887" width="161" height="32" rx="7" fill="#fffbf4" stroke="none" stroke-width="1.5"/>
+<text x="541" y="909" font-size="16" text-anchor="middle" fill="#a04d17" font-weight="600" class="sans">未通过则调整重训</text>
+<path d="M101 733l54 -21 54 21 -54 21Z" stroke="#a04d17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="#fff"/>
+<path d="M101 755l54 -21 54 21 -54 21Z" stroke="#a04d17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="#f0c395"/>
+<path d="M101 777l54 -21 54 21 -54 21Z" stroke="#a04d17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="#fae5cd"/>
+<text x="155" y="740" font-size="21" text-anchor="middle" fill="#8a471b" font-weight="700" class="serif">θ</text>
+<text x="155" y="837" font-size="22" text-anchor="middle" fill="#17334a" font-weight="700" class="sans">冻结候选模型</text>
+<text x="155" y="868" font-size="17" text-anchor="middle" fill="#425e70" font-weight="400" class="sans">整代验证端到端收益</text>
+<path d="M85 757H-21V0Q-21 -15 -6 -15H609Q624 -15 624 0V26" stroke="#a04d17" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#ma3)"/>
+<rect x="497" y="30" width="254" height="48" rx="9" fill="#fff4e4" stroke="#deae73" stroke-width="1.5"/>
+<text x="624" y="61" font-size="19" text-anchor="middle" fill="#8a471b" font-weight="700" class="sans">共享模型  ·  任务 1–7</text>
+
+<circle cx="87" cy="218" r="12.5" fill="#a04d17"/>
+<text x="87" y="223.5" font-size="16" text-anchor="middle" fill="white" font-weight="700" class="sans">1</text>
+<circle cx="281" cy="218" r="12.5" fill="#a04d17"/>
+<text x="281" y="223.5" font-size="16" text-anchor="middle" fill="white" font-weight="700" class="sans">3</text>
+<circle cx="287" cy="281" r="12.5" fill="#a04d17"/>
+<text x="287" y="286.5" font-size="16" text-anchor="middle" fill="white" font-weight="700" class="sans">2</text>
+<circle cx="519" cy="218" r="12.5" fill="#a04d17"/>
+<text x="519" y="223.5" font-size="16" text-anchor="middle" fill="white" font-weight="700" class="sans">4</text>
+<circle cx="533" cy="281" r="12.5" fill="#a04d17"/>
+<text x="533" y="286.5" font-size="16" text-anchor="middle" fill="white" font-weight="700" class="sans">5</text>
+<circle cx="445" cy="323" r="12.5" fill="#a04d17"/>
+<text x="445" y="328.5" font-size="16" text-anchor="middle" fill="white" font-weight="700" class="sans">6</text>
+<circle cx="508" cy="543" r="12.5" fill="#a04d17"/>
+<text x="508" y="548.5" font-size="16" text-anchor="middle" fill="white" font-weight="700" class="sans">7</text>
+<g transform="translate(-21 388) rotate(-90)">
+<rect x="-74" y="-15" width="148" height="30" rx="7" fill="white" stroke="none" stroke-width="1.5"/>
+<text x="0" y="6" font-size="17" text-anchor="middle" fill="#a04d17" font-weight="600" class="sans">下一代专属模型</text>
+</g>
+<text x="1045" y="910" font-size="17" text-anchor="middle" fill="#8a471b" font-weight="600" class="sans">整代达标则保留候选模型，否则恢复原模型</text>
+</g></svg>
+  </div>
+  <figcaption><span class="label">图 2</span>棕色编号 1–7 对应同一专属模型的七项任务。控制器继续负责实际编译、真机评测、版本验收和回退。</figcaption>
+</figure>
+<section class="tasks" aria-labelledby="tasks-title">
+<h2 id="tasks-title">算子优化模型的七项训练任务</h2>
+<table>
+<caption><span class="label">表 2</span>各阶段的输入、训练目标与评估方法（拟议）</caption>
+<colgroup><col style="width:15%"><col style="width:18%"><col style="width:20%"><col style="width:25%"><col style="width:22%"></colgroup>
+<thead><tr><th scope="col">任务</th><th scope="col">决策时可见的输入</th><th scope="col">目标输出</th><th scope="col">监督信号与样本筛选</th><th scope="col">分项评估方法</th></tr></thead><tbody>
+<tr><th scope="row"><b>1</b>瓶颈诊断</th><td data-label="输入">父版源码、硬件与输入规格、逐例时延分布、可用的流水指标</td><td data-label="输出">指出可能受限的代码路径，给出成本估算和能推翻假设的观测。</td><td data-label="监督信号">用源码、SDK 和已采集的指标复核。缺少计数器时保留假设，不能从时延推断利用率。</td><td data-label="评估方法">人工抽查诊断，统计代码定位与成本推导均成立的比例。</td></tr>
+<tr><th scope="row"><b>2</b>历史反思与探索</th><td data-label="输入">瓶颈假设、同一父版最近两次改动与逐例时延变化、备选方向</td><td data-label="输出">引用一个反例，提出可能遗漏的代价和可区分不同解释的检查。</td><td data-label="监督信号">对照历史记录核实反例，复核检查能否区分假设。证据不足时指出缺口。</td><td data-label="评估方法">人工抽查反例是否属实、检查是否可执行，分别报告通过率。</td></tr>
+<tr><th scope="row"><b>3</b>规划与排序</th><td data-label="输入">父版源码、规格与资源约束、诊断结果、已有实验和探索建议</td><td data-label="输出">对备选方案排序，选一个主假设并预测五例时延方向。无可行方案时说明依据。</td><td data-label="监督信号">仅比较同父版、同设备、同用例与协议且精度合格的候选。按验收结果及综合时延排序，排除噪声内差异。</td><td data-label="评估方法">逐例方向命中率、可比候选对的排序正确率。另报实测覆盖率。</td></tr>
+<tr><th scope="row"><b>4</b>代码实施</th><td data-label="输入">父版源码、冻结方案、SDK 接口、允许修改的文件</td><td data-label="输出">生成 Kernel 补丁，记录实际修改的符号与对应策略。</td><td data-label="监督信号">核对源码差异、策略一致性、构建回执与五例精度。性能未提升的合规实现也可作为示范。</td><td data-label="评估方法">首次编译通过数占首次构建数的比例。进入精度验证的候选中，五例全通过的比例。</td></tr>
+<tr><th scope="row"><b>5</b>编译修复</th><td data-label="输入">失败源码、编译器诊断、冻结方案、此前修复记录</td><td data-label="输出">定位报错并给出不改变原假设的修复补丁。</td><td data-label="监督信号">按修复链关联失败版和修复版，分别核验源码指纹。分别标注重编译结果和修复后精度结果。</td><td data-label="评估方法">按进入修复的轮次统计，分别报告 3 次内编译通过、编译且五例精度通过的比例。</td></tr>
+<tr><th scope="row"><b>6</b>实验复盘</th><td data-label="输入">本轮冻结预测、实际补丁、逐例测量或失败日志、复测记录</td><td data-label="输出">标出预测不符的用例、超限回退或失败阶段，提出下一轮检查项。</td><td data-label="监督信号">由控制器重算方向和回退标记。无时延时仅标注失败阶段。复测未确认的收益单独记录。</td><td data-label="评估方法">对照回执核验失败阶段与逐例标记。人工复核原因推断是否有证据。</td></tr>
+<tr><th scope="row"><b>7</b>跨算子归纳</th><td data-label="输入">整代结果统计、跨算子代表样本、已有经验与反例</td><td data-label="输出">提出适用条件、复核动作和证据编号。证据冲突时修订或暂缓采纳。</td><td data-label="监督信号">每条至少引用两个不同算子。规划建议须有完整五例实测，排除复测未确认的证据。</td><td data-label="评估方法">统计候选建议的证据校验通过率。迁移效果另在未参与归纳的算子上评估。</td></tr>
+</tbody></table>
+<div class="theory">
+<p><b>方向预测与版本验收</b>逐例比较候选和父版时延，标为变快、持平或变慢。命中率只统计有明确预测和有效实测的用例。实测覆盖率为获得五例时延的规划轮次占比。版本验收另看五例综合收益、逐例退化和复测结果。</p>
+<p><b>样本隔离</b>按算子族和源码谱系分组。同一任务中，决策后产生的记录仅作标签或评估依据。泛化测试的算子及其派生经验不参与训练、检索或选模。整代提速包含源码继承的影响。</p>
+</div>
+</section>
+</section>
+<section id="planning-agent" aria-labelledby="planning-title">
+<h2 id="planning-title">Planning Agent 的执行轨迹</h2>
+<p>一条规划轨迹记录一次独立 Codex 会话中可观察到的消息、工具调用和返回结果。按日志顺序阅读，可以还原 Agent 执行了什么操作、收到了什么反馈，以及随后如何调整。</p>
+<h3>一次会话如何记录</h3>
+<p>Exp 第 1 轮的 <code>planning.jsonl</code> 中有 58 条有效事件。每格代表一条事件，按写入顺序排列。<span class="trace-help">点击色块查看事件字段。</span></p>
+<div class="trace-key">
+<span style="--t:#35465c">会话与轮次边界 · 3 条</span>
+<span style="--t:#00836f">Agent 消息 · 3 条</span>
+<span style="--t:#647ab7">工具调用 · 10 对</span>
+<span style="--t:#c48945">命令执行 · 16 对</span>
+</div><div class="trace-strip" role="group" aria-label="按日志顺序排列的 58 条事件">
+<button type="button" style="--t:#35465c" aria-label="第 2 行 · thread.started · thread_id = 01a2acac…" title="第 2 行 · thread.started · thread_id = 01a2acac…" aria-pressed="false"></button>
+<button type="button" style="--t:#35465c" aria-label="第 3 行 · turn.started" title="第 3 行 · turn.started" aria-pressed="false"></button>
+<button type="button" style="--t:#00836f" aria-label="第 4 行 · item.completed · item_0 · agent_message · commentary" title="第 4 行 · item.completed · item_0 · agent_message · commentary" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 5 行 · item.started · item_1 · tool_call · exec" title="第 5 行 · item.started · item_1 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 6 行 · item.started · item_2 · command_execution · in_progress" title="第 6 行 · item.started · item_2 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 7 行 · item.completed · item_2 · command_execution · failed · exit_code = 1" title="第 7 行 · item.completed · item_2 · command_execution · failed · exit_code = 1" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 8 行 · item.started · item_3 · command_execution · in_progress" title="第 8 行 · item.started · item_3 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 9 行 · item.completed · item_3 · command_execution · failed · exit_code = 1" title="第 9 行 · item.completed · item_3 · command_execution · failed · exit_code = 1" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 10 行 · item.started · item_4 · command_execution · in_progress" title="第 10 行 · item.started · item_4 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 11 行 · item.completed · item_4 · command_execution · failed · exit_code = 1" title="第 11 行 · item.completed · item_4 · command_execution · failed · exit_code = 1" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 12 行 · item.completed · item_1 · tool_call · exec" title="第 12 行 · item.completed · item_1 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 13 行 · item.started · item_5 · tool_call · exec" title="第 13 行 · item.started · item_5 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 14 行 · item.started · item_6 · command_execution · in_progress" title="第 14 行 · item.started · item_6 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 15 行 · item.started · item_7 · command_execution · in_progress" title="第 15 行 · item.started · item_7 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 16 行 · item.started · item_8 · command_execution · in_progress" title="第 16 行 · item.started · item_8 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 17 行 · item.completed · item_6 · command_execution · completed · exit_code = 0" title="第 17 行 · item.completed · item_6 · command_execution · completed · exit_code = 0" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 18 行 · item.completed · item_7 · command_execution · completed · exit_code = 0" title="第 18 行 · item.completed · item_7 · command_execution · completed · exit_code = 0" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 19 行 · item.completed · item_8 · command_execution · completed · exit_code = 0" title="第 19 行 · item.completed · item_8 · command_execution · completed · exit_code = 0" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 20 行 · item.completed · item_5 · tool_call · exec" title="第 20 行 · item.completed · item_5 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 21 行 · item.started · item_9 · tool_call · exec" title="第 21 行 · item.started · item_9 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 22 行 · item.started · item_10 · command_execution · in_progress" title="第 22 行 · item.started · item_10 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 23 行 · item.started · item_11 · command_execution · in_progress" title="第 23 行 · item.started · item_11 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 24 行 · item.started · item_12 · command_execution · in_progress" title="第 24 行 · item.started · item_12 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 25 行 · item.completed · item_10 · command_execution · completed · exit_code = 0" title="第 25 行 · item.completed · item_10 · command_execution · completed · exit_code = 0" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 26 行 · item.completed · item_11 · command_execution · completed · exit_code = 0" title="第 26 行 · item.completed · item_11 · command_execution · completed · exit_code = 0" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 27 行 · item.completed · item_12 · command_execution · completed · exit_code = 0" title="第 27 行 · item.completed · item_12 · command_execution · completed · exit_code = 0" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 28 行 · item.completed · item_9 · tool_call · exec" title="第 28 行 · item.completed · item_9 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 29 行 · item.started · item_13 · tool_call · exec" title="第 29 行 · item.started · item_13 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 30 行 · item.started · item_14 · command_execution · in_progress" title="第 30 行 · item.started · item_14 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 31 行 · item.completed · item_14 · command_execution · completed · exit_code = 0" title="第 31 行 · item.completed · item_14 · command_execution · completed · exit_code = 0" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 32 行 · item.completed · item_13 · tool_call · exec" title="第 32 行 · item.completed · item_13 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 33 行 · item.started · item_15 · tool_call · exec" title="第 33 行 · item.started · item_15 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 34 行 · item.completed · item_15 · tool_call · exec" title="第 34 行 · item.completed · item_15 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#00836f" aria-label="第 35 行 · item.completed · item_16 · agent_message · commentary" title="第 35 行 · item.completed · item_16 · agent_message · commentary" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 36 行 · item.started · item_17 · tool_call · exec" title="第 36 行 · item.started · item_17 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 37 行 · item.started · item_18 · command_execution · in_progress" title="第 37 行 · item.started · item_18 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 38 行 · item.completed · item_18 · command_execution · completed · exit_code = 0" title="第 38 行 · item.completed · item_18 · command_execution · completed · exit_code = 0" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 39 行 · item.completed · item_17 · tool_call · exec" title="第 39 行 · item.completed · item_17 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 40 行 · item.started · item_19 · tool_call · exec" title="第 40 行 · item.started · item_19 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 41 行 · item.started · item_20 · command_execution · in_progress" title="第 41 行 · item.started · item_20 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 42 行 · item.completed · item_20 · command_execution · failed · exit_code = 1" title="第 42 行 · item.completed · item_20 · command_execution · failed · exit_code = 1" aria-pressed="true"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 43 行 · item.completed · item_19 · tool_call · exec" title="第 43 行 · item.completed · item_19 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 44 行 · item.started · item_21 · tool_call · exec" title="第 44 行 · item.started · item_21 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 45 行 · item.started · item_22 · command_execution · in_progress" title="第 45 行 · item.started · item_22 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 46 行 · item.completed · item_22 · command_execution · completed · exit_code = 0" title="第 46 行 · item.completed · item_22 · command_execution · completed · exit_code = 0" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 47 行 · item.completed · item_21 · tool_call · exec" title="第 47 行 · item.completed · item_21 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 48 行 · item.started · item_23 · tool_call · exec" title="第 48 行 · item.started · item_23 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 49 行 · item.started · item_24 · command_execution · in_progress" title="第 49 行 · item.started · item_24 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 50 行 · item.completed · item_24 · command_execution · failed · exit_code = 1" title="第 50 行 · item.completed · item_24 · command_execution · failed · exit_code = 1" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 51 行 · item.completed · item_23 · tool_call · exec" title="第 51 行 · item.completed · item_23 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 52 行 · item.started · item_25 · tool_call · exec" title="第 52 行 · item.started · item_25 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 53 行 · item.started · item_26 · command_execution · in_progress" title="第 53 行 · item.started · item_26 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 54 行 · item.completed · item_26 · command_execution · completed · exit_code = 0" title="第 54 行 · item.completed · item_26 · command_execution · completed · exit_code = 0" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 55 行 · item.started · item_27 · command_execution · in_progress" title="第 55 行 · item.started · item_27 · command_execution · in_progress" aria-pressed="false"></button>
+<button type="button" style="--t:#c48945" aria-label="第 56 行 · item.completed · item_27 · command_execution · completed · exit_code = 0" title="第 56 行 · item.completed · item_27 · command_execution · completed · exit_code = 0" aria-pressed="false"></button>
+<button type="button" style="--t:#647ab7" aria-label="第 57 行 · item.completed · item_25 · tool_call · exec" title="第 57 行 · item.completed · item_25 · tool_call · exec" aria-pressed="false"></button>
+<button type="button" style="--t:#00836f" aria-label="第 58 行 · item.completed · item_28 · agent_message · final_answer" title="第 58 行 · item.completed · item_28 · agent_message · final_answer" aria-pressed="false"></button>
+<button type="button" style="--t:#35465c" aria-label="第 59 行 · turn.completed · usage · 记录本轮令牌用量" title="第 59 行 · turn.completed · usage · 记录本轮令牌用量" aria-pressed="false"></button>
+</div>
+<output class="trace-read" aria-live="polite"></output>
+<h3>如何读懂一次调用</h3>
+<p>先用 <code>thread_id</code> 区分会话，再在同一会话内按 <code>item.id</code> 配对开始和完成事件。一项工具调用可以包含多条命令，配对时不能只看相邻两行。</p>
+<table aria-label="规划会话事件节选">
+<colgroup><col style="width:10%"><col style="width:21%"><col style="width:14%"><col style="width:55%"></colgroup>
+<thead><tr><th>日志行</th><th>事件</th><th>标识</th><th>事件含义</th></tr></thead><tbody>
+<tr><td data-label="日志行">35</td><td data-label="事件">item.completed</td><td data-label="标识">item_16</td><td data-label="含义">Agent 指出 FP32 多预留了一块临时区，提出扩大 Tile。</td></tr>
+<tr><td data-label="日志行">38</td><td data-label="事件">item.completed</td><td data-label="标识">item_18</td><td data-label="含义">写入策略和资源推导。<a href="#exp-plan">查看本轮方案与实测结果</a></td></tr>
+<tr><td data-label="日志行">40</td><td data-label="事件">item.started</td><td data-label="标识">item_19</td><td data-label="含义">开始调用 exec 工具。</td></tr>
+<tr><td data-label="日志行">41</td><td data-label="事件">item.started</td><td data-label="标识">item_20</td><td data-label="含义">运行 validate_proposal.py，检查规划文件。</td></tr>
+<tr><td data-label="日志行">42</td><td data-label="事件">item.completed</td><td data-label="标识">item_20</td><td data-label="含义">同一条命令返回退出码 1，校验器提示形状维度信息不完整。</td></tr>
+<tr><td data-label="日志行">43</td><td data-label="事件">item.completed</td><td data-label="标识">item_19</td><td data-label="含义">本次工具调用结束。命令是否成功要看第 42 行的退出码。</td></tr>
+<tr><td data-label="日志行">46</td><td data-label="事件">item.completed</td><td data-label="标识">item_22</td><td data-label="含义">后续命令修改 planning.json，补充公开用例的形状信息。</td></tr>
+<tr><td data-label="日志行">56</td><td data-label="事件">item.completed</td><td data-label="标识">item_27</td><td data-label="含义">修正第二次校验指出的表述问题后，第三次返回 proposal=PASS。</td></tr>
+<tr><td data-label="日志行">58</td><td data-label="事件">item.completed</td><td data-label="标识">item_28</td><td data-label="含义">Agent 输出最终消息，交付规划文件。</td></tr>
+<tr><td data-label="日志行">59</td><td data-label="事件">turn.completed</td><td data-label="标识">—</td><td data-label="含义">本轮结束，usage 记录令牌用量。</td></tr>
+</tbody></table>
+<h3>轨迹与实验结果如何关联</h3>
+<p>在同一 <code>attempts/0/</code> 目录下，<code>optimization_runs/planning.jsonl</code> 记录规划过程，<code>proposal.json</code> 保存最终方案，<code>reflection.json</code> 记录后续验证反馈。实施阶段另开会话，使用独立的 <code>implementation.jsonl</code>。</p>
+<section id="exp-plan" aria-labelledby="exp-name">
+<h2 id="exp-name">Exp 第 1 轮 · 用空闲的片上空间扩大分块</h2>
+<p>规划日志第 35 行提出假设，第 38 行写入方案。Agent 预计扩大 FP32 的分块可以减少搬运段数，让用例 5 和 8 变快。真机测量中，只有用例 8 按预期提速。</p>
+<h3>源码证据与方案</h3>
+<p><code>ExpTileCompute</code> 的 FP32 分支把结果直接写入输出队列，未使用第二块临时区。父版仍按两块计算容量。子版保留输入、输出双缓冲，仅为 FP32 分配一块临时区，FP16 和 BF16 沿用原布局。</p>
+<div class="exp-proof">
+<div><span>FP32 每元素占用</span><b>24 → 20 字节</b></div>
+<div><span>每个 Tile 的元素数</span><b>7,424 → 8,960</b></div>
+<div><span>用例 5 单方向搬运段数（推算）</span><b>9,040 → 7,490</b></div>
+</div>
+<p>本机 UB 容量为 196,352 字节。预留 16,384 字节后，按每元素占用计算容量，再向下对齐到 256 个元素的倍数。只有总分块数减少且有效核数不下降时，才采用较大的 Tile。</p>
+<h3>规划预测与真机反馈</h3>
+<table aria-label="Exp 第 1 轮五例预测与实测结果"><thead><tr><th scope="col">用例</th><th scope="col">类型</th><th scope="col">预测方向</th><th scope="col">V0（μs）</th><th scope="col">V1（μs）</th><th scope="col">实测变化</th><th scope="col">预测命中</th></tr></thead><tbody><tr><td data-label="用例">1</td><td data-label="类型">FP16</td><td data-label="预测方向">持平</td><td data-label="V0（μs）">3.68</td><td data-label="V1（μs）">3.64</td><td data-label="实测变化"><b class="faster">-1.09%</b></td><td data-label="预测命中">否</td></tr><tr class="focus"><td data-label="用例">5</td><td data-label="类型">FP32</td><td data-label="预测方向">变快</td><td data-label="V0（μs）">333.53</td><td data-label="V1（μs）">343.81</td><td data-label="实测变化"><b class="slower">+3.08%</b></td><td data-label="预测命中">否</td></tr><tr class="focus"><td data-label="用例">8</td><td data-label="类型">FP32</td><td data-label="预测方向">变快</td><td data-label="V0（μs）">4.40</td><td data-label="V1（μs）">4.14</td><td data-label="实测变化"><b class="faster">-5.91%</b></td><td data-label="预测命中">是</td></tr><tr><td data-label="用例">16</td><td data-label="类型">BF16</td><td data-label="预测方向">持平</td><td data-label="V0（μs）">5.10</td><td data-label="V1（μs）">5.24</td><td data-label="实测变化"><b class="slower">+2.75%</b></td><td data-label="预测命中">否</td></tr><tr><td data-label="用例">20</td><td data-label="类型">FP16</td><td data-label="预测方向">持平</td><td data-label="V0（μs）">21.84</td><td data-label="V1（μs）">20.68</td><td data-label="实测变化"><b class="faster">-5.31%</b></td><td data-label="预测命中">否</td></tr></tbody></table>
+<h3>为什么只命中 1 例，仍接受 V1？</h3>
+<p>五例精度全部通过，时延几何平均值从 <b>14.32 μs 降至 14.12 μs</b>，降幅为 1.37%。最大单例回退为 3.08%，在 5% 限制内。控制器据此接受 V1，预测命中率单独记录。</p>
+<p>用例 5 的搬运段数预计减少，实测时延却增加了 3.08%。现有记录无法确认 DMA 是否主导总时延。下一轮可核对首块填充时间和最忙核的工作量。</p>
+</section>
+</section>
+<script>
+{
+ const root=document.querySelector('#planning-agent'),buttons=root.querySelectorAll('button');
+ function selectEvent(b){for(const other of buttons)other.setAttribute('aria-pressed',String(other===b));root.querySelector('output').textContent=b.title}
+ for(const b of buttons)b.addEventListener('click',()=>selectEvent(b));
+ selectEvent(root.querySelector('[aria-pressed=true]'));
+}
+</script>
+<section id="legacy-strategy" aria-labelledby="legacy-title">
+<h2 id="legacy-title">附录 · 早期算子优化策略格式</h2>
+<p>历史记录 · <code>kernel-rsi-v3</code> · SwiGlu 第 2 轮（V0 → V1）　<a href="https://github.com/Lulili520/ascendc-optim/blob/46e0d328a6bb4ee41f03f28ecf67989743b050b0/AGENTS.md#L36-L42">格式来源</a></p>
+<div class="legacy-columns">
+<div><h3>实际策略输出 · SwiGlu</h3><pre><code>{
+  <b>"strategy"</b>: {
+    <b>"kinds"</b>: ["reuse_onchip", "batch_transfer"],
+    <b>"evidence"</b>: [
+      "op_kernel/swi_glu_kernel.cpp::swi_glu_kernel | Gather的两次DataCopyPad使用同一xGm[2*base]和cp | 完整launch读4NE、写NE，单份读2NE、写NE",
+      "op_kernel/swi_glu_kernel.cpp::swi_glu_kernel | B写回cpOut以n块连续LE字节提交，P=LE时UB和GM均无行间空隙 | 每组输出块n降为1，主例总写回块1071降至303"
+    ],
+    <b>"reasoning"</b>: [
+      "[任务] 沿dim分半，第一半作SiLU再乘第二半，按原dtype紧排写回。",
+      "[现状] L=1逐项重复读两份交错输入；其余路径提前搬入下一项，B对整行组按行写回。",
+      "[问题] Gather多读2NE字节；P=LE的B组存在n−1个可合并的输出描述符块。",
+      "[策略] 先从同一dense槽分离奇数到独立临时区，再原址提取偶数；B组只在UB行间无padding时提交一个连续输出块。",
+      "[推导] 主例303项使总描述符块3213降至2445，GM保持6291456 B。例2、13写回分别2095降至1102、152降至38，例5、6保持原块数。例12独立消除4000012 B输入搬运。",
+      "[边界] 父版五例中位数5.94/31.00/608.88/6.10/3.00 μs，极差占比5.066/11.354/0.411/15.738/38.7%。上轮组合例2慢2.77%、例13慢12.67%，无法分离原因。本轮沿用原核数与边界，例13仍用10核。五例全通过精度后，逐例配对五次中位数，几何平均加速比&gt;1且单例回退≤5%。"
+    ],
+    <b>"targets"</b>: [
+      "op_kernel/swi_glu_kernel.cpp::swi_glu_kernel"
+    ],
+    <b>"changes"</b>: [
+      "op_kernel/swi_glu_kernel.cpp::swi_glu_kernel | Gather两个dense队列分别加载同一输入并原地提取 -&gt; 仅普通分支初始化inQ1；Gather分配独立T字节VECCALC，inQ0单份dense先异址取奇数、后原地取偶数，按原顺序计算并释放",
+      "op_kernel/swi_glu_kernel.cpp::swi_glu_kernel | isB按n块写回 -&gt; 对pitch等于L*esize的B组使用单块n*L*esize字节DataCopyPad，其余沿用现有写回"
+    ],
+    <b>"guards"</b>: [
+      "数学与dtype | x0和x1顺序、fp32运算链和两端Cast保持一致",
+      "所有权与ABI | 保留核区间、Host三元组和三个launch签名",
+      "地址与tail | 密集加载只读2mE字节，计算写回仅m个有效元素，UB奇数区容量覆盖repeat×128；有行间孔洞保留原步距",
+      "生命周期 | 奇数区与dense槽不别名，奇数提取先于原地压缩；原输入队列最后消费后释放，A/B双槽预取和输出队列交接照旧"
+    ]
+  }
+}</code></pre></div>
+<div><h3>优化类别 · <code>kinds</code></h3><dl><div><dt>reuse_onchip</dt><dd>片上复用，减少 GM 读写总字节数</dd></div><div><dt>batch_transfer</dt><dd>合并搬运，减少 GM 访问事务数</dd></div><div><dt>vectorize</dt><dd>优化向量运算或消除冗余标量计算</dd></div><div><dt>cube</dt><dd>优化 Cube 计算与数据流</dd></div><div><dt>resize_tile</dt><dd>调整单个任务的分块与工作量</dd></div><div><dt>parallelize</dt><dd>重新分配核间任务与输出归属</dd></div><div><dt>pipeline</dt><dd>调整流水依赖、同步与阶段重叠</dd></div></dl>
+<h3>本轮改动</h3>
+<p>Gather 分支只读取一次交错输入，再分别提取奇数位与偶数位。若输出行间没有填充，则将多行合并写回。</p>
+<h3>五例实测 · 已接受</h3>
+<p>用例 2、5、6 变快，用例 1 持平，用例 13 变慢 2.67%。</p>
+</div>
+</div>
+</section>
+<footer><span>OpenRSI · Kernel Optimization</span>Kernel RSI　/　Agent RSI　/　Model RSI（拟议）</footer></main></body></html>

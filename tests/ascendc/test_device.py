@@ -167,34 +167,25 @@ class OfflineDevice:
 def test_offline_full_boundary(tmp_path, recorded, monkeypatch):
     device = OfflineDevice(recorded, tmp_path / "device", monkeypatch)
 
-    def fake_codex(args, stdout, **kwargs):
-        assert args[0] == "codex" and "workspace-write" in args
-        parent = Path(args[args.index("-C") + 1])
+    def fake_codex(state, *, cwd, log, message, stage):
+        assert stage[0]["stage"] == "planning"
+        parent = cwd
         save(parent / "strategy.json", {"strategy": None})
         inputs = read(next((tmp_path / "run" / "attempts").rglob("*.input.json")))
         skill = PROJECT / "skills/kernel-strategy/SKILL.md"
         assert skill.is_file() and inputs["skill"] == str(skill)
-        assert str(skill) in args[-1]
+        assert str(skill) in message
         assert all(str(skill.parent) in cmd for cmd in inputs["validation_commands"])
         assert len(inputs["cannbench"]["public_shapes"]) == 20
         assert inputs["op"]["inputs"][0]["shape"] == [1000007]
         assert inputs["performance_context"]["current_best"]["elapsed_us"] == 4.30
         assert inputs["performance_context"]["local_case"] == 12
-        stdout.write(
+        log.write(
             '{"type":"turn.completed","usage":{"input_tokens":3,"output_tokens":2}}\n'
         )
         return SimpleNamespace(returncode=0)
 
-    original = codex.subprocess.run
-    monkeypatch.setattr(
-        codex.subprocess,
-        "run",
-        lambda args, **kwargs: (
-            fake_codex(args, **kwargs)
-            if args[0] == "codex"
-            else original(args, **kwargs)
-        ),
-    )
+    monkeypatch.setattr(codex.runner, "run", fake_codex)
     backend = live.Live(tmp_path / "run", PROJECT, "Exp", 12, device)
     result = run(backend)
     assert result["reason"] == "fixed_rounds"
@@ -279,12 +270,9 @@ def test_native_idea_exec_and_review_handoff(tmp_path, recorded, monkeypatch):
     monkeypatch.setattr(workspace, "strategy_ok", lambda p: True)
     monkeypatch.setattr(workspace, "implementation_ok", lambda p, c: True)
     calls = []
-    original = codex.subprocess.run
 
-    def simulated(argv, **kwargs):
-        if argv[0] != "codex":
-            return original(argv, **kwargs)
-        dest = Path(argv[argv.index("-C") + 1])
+    def simulated(state, *, cwd, log, **kwargs):
+        dest = cwd
         assert dest.is_relative_to(root)
         if dest.name == "strategy":
             calls.append("plan")
@@ -319,10 +307,10 @@ def test_native_idea_exec_and_review_handoff(tmp_path, recorded, monkeypatch):
             assert "--require-attempts" in payload["validation_commands"][0]
             file = dest / "op_kernel/exp_kernel.cpp"
             file.write_text(file.read_text() + "\n")
-        kwargs["stdout"].write('{"type":"turn.completed","usage":{"input_tokens":1}}\n')
+        log.write('{"type":"turn.completed","usage":{"input_tokens":1}}\n')
         return SimpleNamespace(returncode=0)
 
-    monkeypatch.setattr(codex.subprocess, "run", simulated)
+    monkeypatch.setattr(codex.runner, "run", simulated)
     result = run(live.Live(root, PROJECT, "Exp", 12, device))
     assert calls == ["plan", "implement"] * 10
     assert len(list((device.store / "archives").glob("*/Exp_1"))) == 9

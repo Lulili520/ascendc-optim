@@ -1,0 +1,294 @@
+{
+  "training": "c370bea21cfd0d437c79fc39d05892a03e9f8642f779ef2d7b7f57f2574381e8",
+  "lessons": [
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "同一通道或行内多次读取相同系数，地址和类型转换不随内层迭代变化。",
+      "check": "按各分支计算系数加载次数，检查末次消费、空行和跨批地址变化。",
+      "method": {
+        "title": "把循环不变的系数读取和转换移到外层",
+        "action": "在首次有效消费前加载并转换，限定在最短的共享作用域内。",
+        "benefit": "消除逐元素重复加载与转换。",
+        "risk": "跨批持有可能延长槽占用和标量活跃期。",
+        "fallback": "缩短驻留区间，保留批间原有加载。"
+      },
+      "evidence": [
+        "4ca8febf6392f202af78f860be4c88147e67b2d2fa4612823617b0aa4f10604f",
+        "12643b1585910f65beb01b36beb52b2c29a1f72786d3710344c0448cf1a0de1a",
+        "a87d9490e50ce472cded05a8a0a9afbfd477fc89b95417cc70a4048280226a73",
+        "297901c80098665757d0cb7a9429e5c963cc61f0f7c010de4ba3a53f57307e34"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "多个独立输出按相同的归约次序使用同一输入或系数。",
+      "check": "比较不同组宽的加载总量、独立累加器数、最忙核工作量和尾组有效率。",
+      "method": {
+        "title": "独立累加器共享操作数",
+        "action": "沿独立输出轴配组，在一次归约循环内共享读取，每个输出维持原累加次序。",
+        "benefit": "减少相同位置的重复读取和解码。",
+        "risk": "分组过宽可能增加活跃状态、尾组成本或减少并行任务。",
+        "fallback": "缩小组宽或只提升循环不变的系数。"
+      },
+      "evidence": [
+        "7b1b5a56e02a9621eac4241e5cd2f2e94b7483ded5aef65e27b3676e1e1ec7ac",
+        "c1c8aa08caf1a86ef09c86620d05ba8cb9e4c944b0b118128c8815f9b8cdab10",
+        "6adcd3ee4f7310a83185b63644ca2fa805435fe7cbc0837adb874b6fa2f14666"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "输出可独占写入，当前批宽或分段使部分核空闲或最忙核串行处理过多工作。",
+      "check": "按实际启动核枚举段起点与尾部，比较最重核计算量、全局重载及写区互斥。",
+      "method": {
+        "title": "按独立输出重分最忙核的工作",
+        "action": "用对齐输出段重新计算任务粒度，把最忙核的完整段分给空闲核。",
+        "benefit": "缩短最大每核串行路径。",
+        "risk": "段数均衡仍可能造成工作量不均，拆分还会引入重复读取。",
+        "fallback": "若最重核工作未降，恢复原分片，检查数据复用。"
+      },
+      "evidence": [
+        "582658aeb9480f46ced1c4970a6e622759caefe92cfc78780479ee997eb6f9f5",
+        "198305a19dc52eddcc8a77cccde67e6b4fd5782fdc2f3b4d771001ef022468a2",
+        "b1ae83af856f961687bda4102f364d8e244864a7ec3eb0d7263ed50e2f239c05",
+        "37991291951f43fac7d7ce123514ae812d73e9a790ddf38d90623f7bc8f5f789"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "连续多行在 GM 和 UB 中的有效区间均紧密相接。",
+      "check": "核对两端行距、字节对齐、长度上限与有效事务总量。",
+      "method": {
+        "title": "合并紧邻完整行的搬运",
+        "action": "在现有容量中合并相邻记录的读取或输出行的写回，尾段单独核算。",
+        "benefit": "相同有效字节下减少搬运发射。",
+        "risk": "描述符减少可能被等待、填充和槽占用抵消。",
+        "fallback": "若连续行不足，改查同一行内的连续区间。"
+      },
+      "evidence": [
+        "33f0b0a536933fac858783760e83835815bd84364f9cfda419962b337749549b",
+        "7aec6ecdb663405c81ef7ba6589b019d201adb6d55d880a35ba8c68589173cdc",
+        "6a6886093535ba67097982e1d6c7385f81bac32d71144c29e90ef0eed3917fb8"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "同一连续区间被相邻小片切开，且 UB 有足够可复用空间。",
+      "check": "逐例核算活跃 UB 峰值、首尾片、发射数和各核片数。",
+      "method": {
+        "title": "联合调整 Tile 和连续搬运宽度",
+        "action": "沿连续维扩大每次覆盖区间，保留现有预取和双缓冲所需空间。",
+        "benefit": "减少内部片边界产生的短搬运。",
+        "risk": "增大片宽可能加重尾差或降低并行度。",
+        "fallback": "若片宽受限，保持 Tile，尝试合并写回。"
+      },
+      "evidence": [
+        "9a174bad8a5b744ddb4f137129615845c85ee0ae3dfadbdce9c1f4b5305ba034",
+        "0735ee0d0b8507fbf4c9c3720b1d81d7930c65da9524fdd380c778dd6a2c4dce",
+        "b1b8e3024a452962e86a3d02215da904cbffcab14a443cedab5c701ebc224d7b",
+        "bf74dfa820709b4665f250c0c5f1e577e44365537700b45dfe0ce5c374d5a752"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "现有队列有可用槽，后续搬入地址可提前计算且当前计算不依赖该输入。",
+      "check": "逐步展开首块、稳态、末块的分配、消费和释放，证明依赖合法后比较关键路径。",
+      "method": {
+        "title": "在首次消费前提交独立搬入",
+        "action": "将独立搬入提交提前，等到首次消费前再满足对应依赖。",
+        "benefit": "为搬入与前一段计算重叠提供机会。",
+        "risk": "队列满、共享屏障或短行可能抵消重叠。",
+        "fallback": "若缺少重叠窗口，优先合并短搬运。"
+      },
+      "evidence": [
+        "55cdb5e7125639b2e62dd0c0945f215cb59d30313b40a5d4cef34f513a79e078",
+        "7a99339ad40afbe812ad76006a772b4a3c9024fc5c81933dd5afbe55d3a13363",
+        "fbb5bd368904e2cc8bd397afdc4ddc676844db45cee2202a36d77d5ac764a265",
+        "71150af550165026bbf314d50246f12be217d0ac5488006ba848f37bab99ccb3"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "首次有效计算能完整定义目标，原路径先清零再累加。",
+      "check": "证明首次覆盖范围和数值等价，逐例核算清零与新增分支。",
+      "method": {
+        "title": "用首次有效归约结果初始化目标",
+        "action": "首个有效块直接写入目标，后续块按原顺序累加。",
+        "benefit": "消除初始化或与零相加的指令。",
+        "risk": "空段、尾部未覆盖、负零和特殊值可能改变语义，额外分支可能抵消收益。",
+        "fallback": "无法证明完整覆盖时只消除有明确覆盖证据的冗余副本。"
+      },
+      "evidence": [
+        "ca35bbef8551ffa20587eaadc29f41eba39bb409b0342a05ff5104feebbc4712",
+        "068b5307c63034bd0d41c957917b688ecd3e57a93ebba84107e56022563acb9d",
+        "ed7a211a0198bf69c32b2ccc2c4157d0800d141794952b85e7b391e3117a1540"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "矩形或填充行中实际有效列少于物理行距。",
+      "check": "比较完整 repeat 数、尾指令、掩码切换和后续读取边界。",
+      "method": {
+        "title": "按有效向量块界定计算范围",
+        "action": "从有效 lane 数推导合法向量块与末块掩码，保留归约所需填充值。",
+        "benefit": "减少无消费的向量块。",
+        "risk": "截短尾部可能增加掩码设置和分段发射。",
+        "fallback": "若发射数增加，恢复整块计算并检查跨行合并。"
+      },
+      "evidence": [
+        "7708d0508278e0d078aab9e6b1744bdbf5d98b09d910e37b60533fc2a62ef773",
+        "4b623ac312091e000965b8c03d2235f6717ba226bb12936c9bf6b36ebbdce63b",
+        "4e92523bfc1c336ae483f54e1072d00eec0f5906f7f9038139aeec09fff4abe7"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "相邻行的元素操作独立且使用同一列段的系数。",
+      "check": "核对步长单位、字段上限、掩码与最后一行子地址，比较指令发射数。",
+      "method": {
+        "title": "跨行 repeat 复用广播系数",
+        "action": "数据和输出按实际行距推进，共享操作数按 SDK 允许的重复步长复用。",
+        "benefit": "减少逐行标量发射和系数准备。",
+        "risk": "步长字段不足、尾行拆分和中间量驻留可能增加成本。",
+        "fallback": "将行组缩小到合法范围，不能闭合则保持逐行路径。"
+      },
+      "evidence": [
+        "3c302c7c0fbdb88da45b4b7c1b11a94c7c7dd42228989147dbff68548bdbcde7",
+        "a6f09b36d0ad15eec42793e07b5b519ee8978340d3b83caec86ac1142b7d40e0",
+        "f82de69c232d254477dafb5019eff6099919e64e8e715e8825243b5f977da991"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "独立操作的结果在同一阶段首次消费。",
+      "check": "画出生产、首次读取和最后复用的依赖边，核对每条跨流水依赖。",
+      "method": {
+        "title": "同一依赖边界合并等待",
+        "action": "先发射独立操作，在共同消费者前保留覆盖全部生产者的同步。",
+        "benefit": "减少不必要的逐项等待。",
+        "risk": "粗粒度等待可能阻塞已就绪的数据或延迟槽复用。",
+        "fallback": "若有早消费路径，恢复局部等待并检查预取。"
+      },
+      "evidence": [
+        "24718c665436aeea32843876d71d215e3b2100d40f6461fac10f936b6ae04358",
+        "81189a9ce2b7e5f70e7d35fe8f6e8291502d3c4603f86ea7c099ba66c499eece",
+        "7b87454f14c43d92e3eefc922f569a1e163dfeb42e2a56a70be486a0acd840a5"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "合法参数在整次调用中固定，内层循环重复判断相同条件。",
+      "check": "证明条件不随迭代改变，核算每个分支覆盖范围和实际消除的热路径判断。",
+      "method": {
+        "title": "把稳定分支移到入口分派",
+        "action": "按通用参数在入口选择等价实现，保留动态回退和边界路径。",
+        "benefit": "减少重复判断和动态寻址。",
+        "risk": "额外分派和代码膨胀可能超过内层节省。",
+        "fallback": "改为局部提取不变量，避免增加分支版本。"
+      },
+      "evidence": [
+        "a671cb99c96825a461342eac7b6502c584a7c193e638c15414c319e5fc06c3ab",
+        "43184083ff59419e5902ef715edd94c3b96ee1a6b6aa1f577a3937d977c0e99a",
+        "55463cdaeff3c740dc00a69bb644d32cae848887a6423d5133a4275b40ab8519"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "相邻窄元素连续、自然对齐，后续标量处理能保持原始位型。",
+      "check": "核对访问合法性、对齐、偏移和末地址，比较加载次数及新增位操作。",
+      "method": {
+        "title": "自然对齐时合并窄标量读取",
+        "action": "按允许的访问宽度合并加载，按原序解码，未对齐和尾部走安全路径。",
+        "benefit": "降低标量读取和地址更新次数。",
+        "risk": "解包与分支成本可能超过少量读取的收益。",
+        "fallback": "缩小加载宽度或转向连续批搬运。"
+      },
+      "evidence": [
+        "b71a6d91b6969dea84cda2b77e1276fef72d49b6e27a3a0a9baba8e565a2794e",
+        "941e9d94c5aff4cf8d6c237dc210ad90956a4e401ead7e74cf66ca331ca74ed8",
+        "4cd392a3b7627790fc5aa6716c4d057e335c08887256ff4656f95625afd32063"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "相邻步骤共享输入或产生仅供紧邻步骤使用的状态。",
+      "check": "检查状态生命周期、跨段初值与最终写回，并核算全路径实际少读写的字节。",
+      "method": {
+        "title": "融合相邻步骤并传递局部状态",
+        "action": "在依赖允许范围内合并相邻步骤，保留原始精度、求值顺序和可见输出。",
+        "benefit": "减少重复取数或中间状态往返。",
+        "risk": "过度展开会延长依赖链和增加寄存器压力。",
+        "fallback": "只保留最短可获益的相邻步骤，或单独复用输入。"
+      },
+      "evidence": [
+        "ac7bb22e67ee276149c323685a33b972e50b8ae2d964c431b227c55b4d88b13d",
+        "e2e2936c5e815e5b0d333e4689cfdf0c237a4e13a3973b7b1bb6e5fd7a2ec992",
+        "6485f5e5ec4991325d49242d1148f7d7c49af1bbab1a54d20732378ffff9223b"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "不同类型的读取、解码或转换成本差异大，同一份转换结果有多个消费者。",
+      "check": "逐类型核算每个输入的实际消费次数、节省的转换和新增驻留，验证尾组和精度。",
+      "method": {
+        "title": "按输入类型选择复用范围",
+        "action": "按通用 dtype 分派，仅在有重复转换的路径共享已解码值，其他路径保持原布局。",
+        "benefit": "降低窄类型或软件解码路径的重复转换成本。",
+        "risk": "仅凭容量可放下就扩大驻留，可能增加活跃状态却没有足够的重复消费。",
+        "fallback": "若复用次数不足，缩小共享组或回到原始类型路径。"
+      },
+      "evidence": [
+        "b5560dac709d6c98cbd89e90b5735186aeada6964b2c8912080b8e6aeaeb17d5",
+        "e0c10855ff04d5ad67465e769633f3917fd8d3be722794001e5898fe13f65268",
+        "4d509912bb0059920ac193b79f1c59e2a428bfd9c98dc99bf4495d642ff8fc83"
+      ],
+      "replaces": ""
+    },
+    {
+      "stage": "planning",
+      "scope": "all",
+      "condition": "输入覆盖与实际输出数量不成比例，或稀疏更新和连续整行更新共享一条路径。",
+      "check": "比较两条路径的总字节、事务数与最忙核负载，验证切换边界及动态回退。",
+      "method": {
+        "title": "按有效工作量选择搬运路径",
+        "action": "从通用尺寸和可证明的访问范围估算有效工作量，在按需访问与批量搬运间选择。",
+        "benefit": "避免对未消费区域进行转置、准备或批量搬运。",
+        "risk": "粗略的稀疏度下界未必代表每核实际工作量，分派和离散访存也有成本。",
+        "fallback": "若访问范围不确定，保持通用路径并优先改善连续区间。"
+      },
+      "evidence": [
+        "8574fca0896c5ebcbacfd27118ff721f9fa11a67f93ad9a352991f32c18f93cf",
+        "8f6e3041751005188bb5200b1dc94825e9f965222e35fa99ec80f096a1696134",
+        "b8085db78abb7cd5892bb7fbdf188e886d5e1ea2d60665c3a28b4e8f5ad947c1"
+      ],
+      "replaces": ""
+    }
+  ]
+}

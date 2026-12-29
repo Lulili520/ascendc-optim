@@ -1,0 +1,1254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenRSI 三层循环 · 算子、Agent 与模型</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f2;color:#142e43;font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1540px;margin:auto;background:white;padding:0 clamp(6px,1vw,20px) 10px}
+header,nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{padding:18px 2% 14px;border-bottom:1px solid #e0e9e9;margin-bottom:8px;justify-content:space-between;gap:8px}
+h1{font-size:20px;letter-spacing:.02em;margin:0}nav{font-size:14px;color:#486175}
+a{color:#006f63;text-underline-offset:4px}
+figure{overflow:auto;margin:0}
+svg{display:block;width:100%;min-width:1100px;height:auto}
+[data-step]{cursor:pointer;outline:none}
+[data-step]:is(:hover,:focus-visible) .hit{stroke:currentColor;stroke-dasharray:5 4;fill:currentColor;fill-opacity:.035}
+dialog{width:min(510px,93vw);padding:25px 28px;border:none;border-top:5px solid var(--accent);border-radius:14px;color:inherit;line-height:1.8;box-shadow:0 12px 70px #1234}
+dialog::backdrop{background:rgba(15,38,55,.35)}
+dialog h2{color:var(--accent);font-size:22px;margin:0 28px 12px 0}
+p{margin:.75em 0;font-size:16px}
+code{display:block;border-radius:6px;overflow-wrap:anywhere;padding:10px;background:#f1f5f6;font-size:14px}
+button{background:white;color:#486175;border:1px solid #cadae1;border-radius:50%;font-size:22px;width:34px;height:34px;cursor:pointer;float:right}
+@page{size:1488px 1112px;margin:0}
+@media print{header,dialog{display:none}main,figure,body{margin:0;padding:0;width:1488px;height:1112px;overflow:hidden}.hit{opacity:0}}
+dialog.wide{width:min(760px,94vw)}
+dialog{max-height:90dvh;overflow:auto}
+.sample{font-size:14px;overflow-wrap:anywhere}
+.sample select{font:inherit;padding:5px 8px;background:white;border:1px solid #d5c1ad;border-radius:6px;color:#743710}
+.sample pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#fff8ef;font:13px/1.55 monospace;border-radius:8px}
+.sample p{font-size:14px}
+dialog .metrics{background:#f1f5fa;padding:8px 14px;border-radius:8px}
+.metrics p{display:grid;grid-template-columns:7em 1fr;gap:8px;font-size:14px;margin:8px 0}
+.metrics b{color:var(--accent)}
+
+.guide{--ink:#4053a0;--wash:#f2f5fc;--line:#dae4ec;margin:0 3%;padding:32px 0;border-top:1px solid var(--line);scroll-margin-top:10px;font-size:15px;line-height:1.65;font-variant-numeric:tabular-nums}
+#training{--ink:#984817;--wash:#fff5e9}
+#qwen{--ink:#156a63;--wash:#edf8f5}
+.guide h2,.guide h3,.guide p{margin:0}
+.guide h2{color:var(--ink);font-size:clamp(19px,2vw,24px);line-height:1.35;display:flex;align-items:center;gap:12px}
+.guide h2 small{display:inline-grid;place-items:center;font:600 14px monospace;min-width:34px;height:34px;background:var(--wash);color:var(--ink);border-radius:10px}
+.guide h3{font-size:16px;color:var(--ink)}
+.guide p{font-size:15px}
+.guide .note,.guide summary,.guide .tag{font-size:13px;color:#50667b}
+.guide .note{margin-top:12px}
+.guide summary{cursor:pointer;color:var(--ink);font-weight:600;padding:8px 0}
+.guide details{margin-top:8px}
+.guide code,.guide pre{font:13px/1.65 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap;max-height:360px;overflow:auto;padding:14px;margin:0;border-radius:8px;background:#f3f6f8}
+.guide b,.guide strong{color:var(--ink)}
+.pair,.band,.io,.steps{display:grid;gap:20px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px}
+.pair article{border-left:3px solid #d3dbf6;padding-left:15px}
+.pair p,.steps p{margin-top:4px}
+.band{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--wash);border-radius:14px;padding:18px 0}
+.band article{padding:0 clamp(14px,1.7vw,28px);border-left:1px solid #4053a024}
+.band article:first-child{border:0}
+.band strong{font:700 clamp(26px,2.5vw,34px)/1.4 Arial,sans-serif;display:block;letter-spacing:-.02em}
+.band p{font-size:14px}
+.band small{font-size:13px;color:#52667c}
+.guide .heading,.sampletitle{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.guide .tag{background:var(--wash);color:var(--ink);padding:4px 12px;border-radius:20px;font-weight:600}
+.guide .intro{margin-top:15px}
+.taskbar{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 10px}
+.taskbar button{float:none;width:auto;height:auto;border-radius:8px;background:#fff;color:#425b70;font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);padding:7px 13px}
+.taskbar button span{font-weight:400;margin-left:8px}
+.taskbar button:hover{border-color:var(--ink)}
+.taskbar button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+.record{border:1px solid #e5d9ca;border-radius:14px;overflow:hidden;overflow-wrap:anywhere}
+.sampletitle{background:var(--wash);padding:12px 20px}
+.sampletitle small{font:13px monospace;color:var(--ink)}
+.record .io{gap:0;margin:0}
+.io article{min-width:0;padding:16px 20px}
+.io article+article{border-left:1px solid #ede3d8}
+.io h4{margin:0 0 8px;font-size:13px;color:#50667b;letter-spacing:.04em}
+.io p+p{margin-top:7px}
+.io aside{font-size:14px;margin-top:10px;color:#425b70}
+.record details{border-top:1px solid #ede3d8;margin:0;padding:2px 20px}
+.record details[open]{padding-bottom:14px}
+.guide .steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.steps article{padding:14px 18px;background:var(--wash);border-radius:10px}
+.guide table{border-collapse:collapse;width:100%;text-align:left;margin-top:14px;font-size:14px}
+.guide th,.guide td{padding:9px 14px;border-bottom:1px solid var(--line)}
+.guide th{font-size:13px;color:#50667b}
+.guide td:first-child{font-weight:600}
+.guide td:nth-child(2),.guide th:nth-child(2){white-space:nowrap;text-align:right}
+@media(max-width:980px){.band{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}.band article:nth-child(3){border:0}.guide .steps{grid-template-columns:1fr}}
+@media(max-width:720px){.guide{padding:24px 0}.pair,.record .io{grid-template-columns:1fr;gap:12px}.record .io{gap:0}.io article+article{border:0;border-top:1px solid #ede3d8}.guide .heading{align-items:flex-start;flex-direction:column}.guide td,.guide th{padding:8px 4px}.taskbar button{padding:7px 9px}.band p,.band small{font-size:12px}.guide p{font-size:14px}.band strong{font-size:24px}.guide h2{gap:8px}.guide code,.guide pre{font-size:12px}.sampletitle,.io article{padding:12px 14px}}
+@media print{.guide{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>OpenRSI 三层循环</h1><nav><a href="#evaluation">评测指标</a><a href="#training">训练样本</a><a href="#qwen">Qwen 失败分析</a> <a href="figures/openrsi-three-loops.svg" download>流程图 SVG</a><a href="figures/openrsi-three-loops.pdf" download>流程图 PDF</a></nav></header>
+<figure aria-label="三层反馈循环，窄屏可横向滚动">
+<svg xmlns="http://www.w3.org/2000/svg" width="1488" height="1112" viewBox="-44 -34 1488 1112" role="group" aria-labelledby="title desc">
+<title id="title">OpenRSI · 算子、Agent 与模型的三层循环</title>
+<desc id="desc">固定五例、设备和基线后从算子源码规划优化。整代核验记录，比较四项指标。由真机案例构造 JSONL 样本，审核后按需微调策略模型。</desc>
+<style>text{font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif}.serif{font-family:Georgia,"Noto Serif CJK SC","Songti SC",serif}
+</style>
+<defs><marker id="m0" markerWidth="7" markerHeight="7" refX="6.4" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#142e43"/></marker>
+<marker id="m1" markerWidth="7" markerHeight="7" refX="6.4" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#007568"/></marker>
+<marker id="m2" markerWidth="7" markerHeight="7" refX="6.4" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#4053a0"/></marker>
+<marker id="m3" markerWidth="7" markerHeight="7" refX="6.4" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#a04d17"/></marker>
+<marker id="m4" markerWidth="7" markerHeight="7" refX="6.4" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#486175"/></marker>
+</defs>
+<rect class="" x="-44" y="-34" width="1488" height="1112" rx="0" fill="white" stroke="none" stroke-width="1.5"/>
+<rect class="" x="10" y="2" width="1418" height="689" rx="18" fill="#f5f6fc" stroke="#bec9e5" stroke-width="1.5"/>
+<rect class="" x="49" y="28" width="1340" height="377" rx="14" fill="#f0f9f6" stroke="#a0cbc1" stroke-width="1.5"/>
+<rect class="" x="10" y="710" width="1418" height="348" rx="17" fill="#fffbf4" stroke="#e9b88c" stroke-width="1.5"/>
+<rect class="" x="67" y="45" width="34" height="33" rx="5" fill="#007568" stroke="none" stroke-width="1.5"/>
+<text x="84" y="69" font-size="21" text-anchor="middle" font-weight="700" fill="white" class="serif">a</text>
+<text x="115" y="70" font-size="24" text-anchor="start" font-weight="700" fill="#007568" class="serif">算子优化</text>
+<text x="232" y="69" font-size="19" text-anchor="start" font-weight="700" fill="#007568" class="serif">Kernel RSI</text>
+<rect class="" x="67" y="430" width="34" height="33" rx="5" fill="#4053a0" stroke="none" stroke-width="1.5"/>
+<text x="84" y="454" font-size="21" text-anchor="middle" font-weight="700" fill="white" class="serif">b</text>
+<text x="115" y="455" font-size="24" text-anchor="start" font-weight="700" fill="#4053a0" class="serif">经验进化</text>
+<text x="232" y="454" font-size="19" text-anchor="start" font-weight="700" fill="#4053a0" class="serif">Agent RSI</text>
+<rect class="" x="67" y="734" width="34" height="33" rx="5" fill="#a04d17" stroke="none" stroke-width="1.5"/>
+<text x="84" y="758" font-size="21" text-anchor="middle" font-weight="700" fill="white" class="serif">c</text>
+<text x="115" y="759" font-size="24" text-anchor="start" font-weight="700" fill="#a04d17" class="serif">模型进化</text>
+<text x="232" y="758" font-size="19" text-anchor="start" font-weight="700" fill="#a04d17" class="serif">Model RSI</text>
+<path d="M77 848H-21V-5Q-21 -18 -8 -18H420Q434 -18 434 -4V42" stroke="#a04d17" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m3)" stroke-dasharray="6 6"/>
+<g transform="translate(-21 425) rotate(-90)">
+<rect class="" x="-87" y="-17" width="174" height="34" rx="8" fill="white" stroke="none" stroke-width="1.5"/>
+<text x="0" y="6" font-size="17" text-anchor="middle" font-weight="600" fill="#a04d17" class="">按需加载适配器</text>
+</g>
+<path d="M434 82V100" stroke="#a04d17" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m3)"/>
+<path d="M105 534H30V25Q30 15 40 15H344V105" stroke="#4053a0" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m2)"/>
+<g transform="translate(30 275) rotate(-90)">
+<rect class="" x="-87" y="-17" width="174" height="34" rx="8" fill="#f5f6fc" stroke="none" stroke-width="1.5"/>
+<text x="0" y="6" font-size="17" text-anchor="middle" font-weight="600" fill="#4053a0" class="">下一代 Agent 配置</text>
+</g>
+<rect class="" x="356" y="45" width="156" height="36" rx="9" fill="#fff4e4" stroke="#deae73" stroke-width="1.5"/>
+<text x="434" y="70" font-size="19" text-anchor="middle" font-weight="700" fill="#a04d17" class="">Qwen3.8-27B</text>
+<g id="prepare" data-step="prepare" aria-label="算子评测准备" style="color:#007568">
+<rect x="586" y="45" width="759" height="36" rx="9" fill="#e1f2ed" stroke="#a0cbc1"/>
+<rect class="hit" x="586" y="45" width="759" height="36" rx="9" fill="transparent" stroke="none"/>
+<text x="609" y="69" font-size="17" font-weight="700" fill="#007568">评测准备</text>
+<path d="M699 53V73" stroke="#a0cbc1"/>
+<text x="1020" y="69" text-anchor="middle" font-size="16" font-weight="500" fill="#235e58">固定五例与设备　→　核验 V0 源码、精度与时延　→　锁定父版与测量协议</text>
+</g>
+<g id="source" data-step="source" aria-label="算子源码" style="color:#007568">
+<rect class="hit" x="63" y="107" width="198" height="209" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<g transform="translate(159 166) scale(1) translate(-154 -151)"><rect x="120" y="110" width="83" height="64" rx="7" fill="#d0eae4" stroke="#007568" stroke-width="1.4"/>
+<rect x="112" y="118" width="83" height="64" rx="7" fill="#def1ec" stroke="#007568" stroke-width="1.4"/>
+<rect x="104" y="126" width="83" height="64" rx="7" fill="#fff" stroke="#007568" stroke-width="1.4"/>
+<g transform="translate(146 158)">
+<path d="M-13 -12L-26 0 -13 12M13 -12L26 0 13 12M5 -18L-5 18" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+</g></g>
+<text x="159" y="235" font-size="21" text-anchor="middle" font-weight="700" fill="#142e43" class="">算子源码</text>
+<text x="159" y="264" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">Host 与 Kernel</text>
+<text x="159" y="289" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">规格 · 硬件 · V0 基线</text>
+<text x="159" y="310" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">逐例时延 · 历史实验</text>
+</g>
+<path d="M223 168H285" stroke="#142e43" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m0)"/>
+<g id="planner" data-step="planner" aria-label="策略 Agent" style="color:#007568">
+<rect class="hit" x="287" y="104" width="292" height="216" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<rect class="" x="290" y="106" width="286" height="211" rx="13" fill="white" stroke="#7ab9ab" stroke-width="1.5"/>
+<text x="433" y="138" font-size="22" text-anchor="middle" font-weight="700" fill="#007568" class="">策略 Agent</text>
+<g transform="translate(350 204) scale(0.84) translate(-380 -155)"><path d="M349 156H371Q383 156 383 143V132Q383 121 395 121H414 M371 156H414" stroke="#486175" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 6"/>
+<path d="M349 156H371Q383 156 383 169V176Q383 187 395 187H415" stroke="#007568" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="343" cy="156" r="10" fill="#007568" stroke="none" stroke-width="2"/>
+<circle cx="418" cy="121" r="6" fill="#fff" stroke="#486175" stroke-width="2"/>
+<circle cx="418" cy="156" r="6" fill="#fff" stroke="#486175" stroke-width="2"/>
+<circle cx="418" cy="187" r="10" fill="#007568" stroke="none" stroke-width="2"/>
+<path d="M413 187l4 4 7 -9" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" /></g>
+<text x="475" y="179" font-size="19" text-anchor="middle" font-weight="700" fill="#142e43" class="">瓶颈分析</text>
+<text x="475" y="210" font-size="18" text-anchor="middle" font-weight="500" fill="#142e43" class="">比较候选方案</text>
+<text x="475" y="241" font-size="18" text-anchor="middle" font-weight="500" fill="#142e43" class="">选定主假设</text>
+<path d="M309 254H557" stroke="#007568" fill="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="433" y="279" font-size="16" text-anchor="middle" font-weight="600" fill="#007568" class="">逐例预测 · 风险与反证</text>
+<text x="433" y="302" font-size="15" text-anchor="middle" font-weight="500" fill="#486175" class="">Codex 按需独立复核</text>
+</g>
+<text x="431" y="77" font-size="17" text-anchor="middle" font-weight="500" fill="#142e43" class=""></text>
+<path d="M579 168H640" stroke="#142e43" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m0)"/>
+<g id="implement" data-step="implement" aria-label="实施与修复" style="color:#007568">
+<rect class="hit" x="604" y="104" width="190" height="213" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<g transform="translate(700 168) scale(1) translate(-602 -156)"><rect x="554" y="118" width="96" height="76" rx="7" fill="#fff" stroke="#007568" stroke-width="1.4"/>
+<rect x="558" y="123" width="88" height="17" rx="2" fill="#edf3f6" stroke="none" stroke-width="1.4"/>
+<rect x="558" y="145" width="88" height="18" rx="2" fill="#fcece1" stroke="none" stroke-width="1.4"/>
+<rect x="558" y="167" width="88" height="21" rx="2" fill="#d7efe6" stroke="none" stroke-width="1.4"/>
+<path d="M583 132L621 132" stroke="#486175" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M583 154L636 154" stroke="#a05018" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M583 177L614 177" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M565 154H575" stroke="#a05018" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M565 177H575M570 172V182" stroke="#007568" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" /></g>
+<text x="700" y="242" font-size="21" text-anchor="middle" font-weight="700" fill="#142e43" class="">实施与修复</text>
+<text x="700" y="271" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">Codex 按冻结方案</text>
+<text x="700" y="296" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">仅修改子版 Kernel</text>
+</g>
+<path d="M758 168H839" stroke="#142e43" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m0)"/>
+<path d="M843 190H792V321H597V190H648" stroke="#a04d17" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m3)" stroke-dasharray="6 6"/>
+<rect class="" x="607" y="307" width="166" height="29" rx="14" fill="#fff0de" stroke="none" stroke-width="1.5"/>
+<text x="690" y="327" font-size="15" text-anchor="middle" font-weight="600" fill="#a04d17" class="">编译修复最多 3 次</text>
+<g id="npu" data-step="npu" aria-label="NPU 真机评测" style="color:#007568">
+<rect class="hit" x="808" y="107" width="184" height="195" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<g transform="translate(901 168) scale(1) translate(-835 -156)"><path d="M805 110L805 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M805 193L805 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 126L798 126" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 126L881 126" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M820 110L820 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M820 193L820 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 141L798 141" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 141L881 141" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M835 110L835 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M835 193L835 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 156L798 156" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 156L881 156" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M850 110L850 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M850 193L850 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 171L798 171" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 171L881 171" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M865 110L865 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M865 193L865 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 186L798 186" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 186L881 186" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<rect x="798" y="119" width="74" height="74" rx="7" fill="#fff" stroke="#007568" stroke-width="1.4"/>
+<rect x="806" y="127" width="58" height="58" rx="7" fill="#007568" stroke="none" stroke-width="1.4"/>
+<text x="835" y="162" font-size="19" fill="#fff" font-weight="700" text-anchor="middle" class="serif">NPU</text></g>
+<text x="901" y="242" font-size="21" text-anchor="middle" font-weight="700" fill="#142e43" class="">真机评测</text>
+<text x="901" y="271" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">五例精度全通过</text>
+<text x="901" y="296" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">每例取 5 次计时中位数</text>
+</g>
+<path d="M960 168H1017" stroke="#142e43" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m0)"/>
+<g id="gate" data-step="gate" aria-label="版本验收" style="color:#007568">
+<rect class="hit" x="1003" y="104" width="358" height="209" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<path d="M1082 116L1145 168L1082 220L1019 168Z" stroke="#007568" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1082" y="175" font-size="19" text-anchor="middle" font-weight="700" fill="#007568" class="">达标？</text>
+<path d="M1145 168H1165V134H1196" stroke="#007568" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m1)"/>
+<path d="M1165 168V223H1196" stroke="#486175" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m4)"/>
+<text x="1180" y="123" font-size="15" text-anchor="middle" font-weight="500" fill="#007568" class="">是</text>
+<text x="1180" y="214" font-size="15" text-anchor="middle" font-weight="500" fill="#486175" class="">否</text>
+<rect class="" x="1200" y="110" width="157" height="48" rx="8" fill="#007568" stroke="none" stroke-width="1.5"/>
+<text x="1278" y="141" font-size="19" text-anchor="middle" font-weight="700" fill="white" class="">接受子版</text>
+<rect class="" x="1200" y="199" width="157" height="48" rx="8" fill="white" stroke="#9db1ba" stroke-width="1.5"/>
+<text x="1278" y="230" font-size="19" text-anchor="middle" font-weight="600" fill="#142e43" class="">保留父版</text>
+<text x="1190" y="281" font-size="17" text-anchor="middle" font-weight="600" fill="#142e43" class="">五例时延几何均值下降</text>
+<text x="1190" y="308" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">单例相对父版与 V0 增幅均 ≤ 5%</text>
+</g>
+<path d="M1358 223H1373" stroke="#486175" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1358 134H1373V366H159V319" stroke="#007568" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m1)"/>
+<rect class="" x="445" y="349" width="600" height="34" rx="8" fill="#f0f9f6" stroke="none" stroke-width="1.5"/>
+<text x="745" y="372" font-size="17" text-anchor="middle" font-weight="600" fill="#007568" class="">每题 5 轮   ·   记录时延与失败原因   ·   从最佳源码继续</text>
+<path d="M1278 366V481" stroke="#4053a0" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m2)"/>
+<circle cx="1278" cy="366" r="4.5" fill="#4053a0"/>
+<path d="M1188 534H1016" stroke="#4053a0" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m2)"/>
+<text x="1102" y="519" font-size="15" text-anchor="middle" font-weight="500" fill="#4053a0" class="">对齐统计口径</text>
+<path d="M841 534H707" stroke="#4053a0" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m2)"/>
+<text x="774" y="519" font-size="15" text-anchor="middle" font-weight="500" fill="#4053a0" class="">选定父版</text>
+<path d="M499 534H368" stroke="#4053a0" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m2)"/>
+<text x="433.5" y="519" font-size="15" text-anchor="middle" font-weight="500" fill="#4053a0" class="">校验证据</text>
+<g id="archive" data-step="archive" aria-label="整代评估准备" style="color:#4053a0">
+<rect class="hit" x="1155" y="484" width="244" height="188" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1278 534) scale(1) translate(-1274 -480)"><rect x="1205" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="444" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="459" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="489" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="504" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="444" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="459" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="489" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="504" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="444" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="459" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="489" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="504" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="444" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="459" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="489" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="504" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="444" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="459" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="489" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="504" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="444" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="459" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="489" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="504" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/></g>
+<text x="1278" y="608" font-size="21" text-anchor="middle" font-weight="700" fill="#4053a0" class="">整代评估准备</text>
+<text x="1278" y="637" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">60 题 × 5 轮 · 核验回执</text>
+<text x="1278" y="662" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">合并修复 · 汇总 Token</text>
+</g>
+<g id="assess" data-step="assess" aria-label="Agent 与模型评估" style="color:#4053a0">
+<rect class="hit" x="796" y="484" width="268" height="188" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<g transform="translate(930 534) scale(1) translate(-926 -481)"><rect x="863" y="443" width="127" height="76" rx="7" fill="#fff" stroke="#aab6d8" stroke-width="1.4"/>
+<rect x="876" y="455" width="55" height="11" rx="2" fill="#a0add5" stroke="none" stroke-width="1.4"/>
+<rect x="876" y="474" width="90" height="11" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="876" y="493" width="73" height="11" rx="2" fill="#758aca" stroke="none" stroke-width="1.4"/>
+<path d="M954 447L954 514" stroke="#a05018" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 6"/></g>
+<text x="930" y="608" font-size="21" text-anchor="middle" font-weight="700" fill="#4053a0" class="">Agent 与模型评估</text>
+<text x="930" y="637" font-size="14" text-anchor="middle" font-weight="500" fill="#486175" class="">编译、精度、优化成功率 ↑</text>
+<text x="930" y="662" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">Token 效率 ↑</text>
+</g>
+<g id="learn" data-step="learn" aria-label="归纳跨算子经验" style="color:#4053a0">
+<rect class="hit" x="467" y="484" width="276" height="188" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<g transform="translate(605 534) scale(1) translate(-604 -482)"><path d="M565 456L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="565" cy="456" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M545 494L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="545" cy="494" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M594 516L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="594" cy="516" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M632 448L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="632" cy="448" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M663 491L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="663" cy="491" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<circle cx="604" cy="480" r="18" fill="#4053a0" stroke="none" stroke-width="2"/>
+<path d="M595 480l6 7 13 -15" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" /></g>
+<text x="605" y="608" font-size="21" text-anchor="middle" font-weight="700" fill="#4053a0" class="">归纳跨算子经验</text>
+<text x="605" y="637" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">Codex 归纳方法与适用条件</text>
+<text x="605" y="662" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">诊断检索遗漏，暂停冲突提示</text>
+</g>
+<g id="agent" data-step="agent" aria-label="冻结候选 Agent" style="color:#4053a0">
+<rect class="hit" x="86" y="484" width="286" height="188" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<g transform="translate(229 534) scale(1) translate(-226 -480)"><rect x="108" y="440" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="165" y="464" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="serif">Skills</text>
+<rect x="230" y="440" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="287" y="464" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="serif">Knowledge</text>
+<rect x="108" y="484" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="165" y="508" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="serif">Memory</text>
+<rect x="230" y="484" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="287" y="508" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="serif">Prompts</text></g>
+<text x="229" y="608" font-size="21" text-anchor="middle" font-weight="700" fill="#4053a0" class="">冻结候选 Agent</text>
+<text x="229" y="637" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">更新检查项与检索顺序</text>
+<text x="229" y="662" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">下一代运行后再评估</text>
+</g>
+<path d="M1278 668V795" stroke="#a04d17" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m3)" stroke-dasharray="6 6"/>
+<text x="1292" y="751" font-size="15" text-anchor="start" font-weight="500" fill="#a04d17" class="">每两代合并归档</text>
+<path d="M1200 848H1116" stroke="#a04d17" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m3)"/>
+<path d="M969 848H892" stroke="#a04d17" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m3)"/>
+<path d="M749 848H663" stroke="#a04d17" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m3)"/>
+<path d="M518 848H437" stroke="#a04d17" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m3)"/>
+<path d="M285 848H209" stroke="#a04d17" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#m3)"/>
+<g id="data" data-step="data" aria-label="核验整代归档" style="color:#a04d17">
+<rect class="hit" x="1178" y="790" width="200" height="200" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1278 848) scale(1) translate(-1274 -759)"><rect x="1223" y="730" width="114" height="74" rx="5" fill="#f8e5cf" stroke="#c78347" stroke-width="1.5"/>
+<rect x="1217" y="724" width="114" height="74" rx="5" fill="#f8e5cf" stroke="#c78347" stroke-width="1.5"/>
+<rect x="1211" y="718" width="114" height="74" rx="5" fill="white" stroke="#c78347" stroke-width="1.5"/>
+<circle cx="1226" cy="734" r="3.4" fill="#a04d17"/></g>
+<g transform="translate(1278 848) scale(1) translate(-1274 -759)"><circle cx="1226" cy="755" r="3.4" fill="#a04d17"/></g>
+<g transform="translate(1278 848) scale(1) translate(-1274 -759)"><circle cx="1226" cy="776" r="3.4" fill="#a04d17"/></g>
+<text x="1242" y="829" font-size="15" text-anchor="start" font-weight="500" fill="#142e43" class="">父版源码</text>
+<text x="1242" y="850" font-size="15" text-anchor="start" font-weight="500" fill="#142e43" class="">规划证据</text>
+<text x="1242" y="871" font-size="15" text-anchor="start" font-weight="500" fill="#142e43" class="">五例实测</text>
+<text x="1278" y="930" font-size="21" text-anchor="middle" font-weight="700" fill="#142e43" class="">核验整代归档</text>
+<text x="1278" y="959" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">核验父版 · 筛选去重</text>
+<text x="1278" y="984" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">排除验证与测试算子族</text>
+</g>
+<g id="gaps" data-step="gaps" aria-label="诊断能力缺口" style="color:#a04d17">
+<rect class="hit" x="942" y="790" width="200" height="200" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<circle cx="1033" cy="840" r="35" fill="white" stroke="#a04d17" stroke-width="3"/>
+<path d="M1058 865L1082 889" stroke="#a04d17" fill="none" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<rect class="" x="1014" y="840" width="9" height="16" rx="2" fill="#deab79" stroke="none" stroke-width="1.5"/>
+<rect class="" x="1029" y="824" width="9" height="32" rx="2" fill="#a04d17" stroke="none" stroke-width="1.5"/>
+<rect class="" x="1044" y="833" width="9" height="23" rx="2" fill="#c77c43" stroke="none" stroke-width="1.5"/>
+<text x="1042" y="930" font-size="21" text-anchor="middle" font-weight="700" fill="#142e43" class="">诊断能力缺口</text>
+<text x="1042" y="959" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">排查知识与检索</text>
+<text x="1042" y="984" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">定位跨算子重复问题</text>
+</g>
+<g id="teach" data-step="teach" aria-label="构建教学样本" style="color:#a04d17">
+<rect class="hit" x="720" y="790" width="200" height="200" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<rect class="" x="764" y="813" width="98" height="63" rx="6" fill="#efd0aa" stroke="#c8844f" stroke-width="1.5"/>
+<rect class="" x="771" y="820" width="98" height="63" rx="6" fill="#fff1de" stroke="#c8844f" stroke-width="1.5"/>
+<rect class="" x="778" y="827" width="98" height="63" rx="6" fill="white" stroke="#c8844f" stroke-width="1.5"/>
+<path d="M794 846H855M794 859H840M794 872H820" stroke="#a04d17" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M843 882L872 853" stroke="#a04d17" fill="none" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="820" y="930" font-size="21" text-anchor="middle" font-weight="700" fill="#142e43" class="">构建教学样本</text>
+<text x="820" y="959" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">成功策略拆分 · 失败反思</text>
+<text x="820" y="984" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">领域知识 · 教师纠错</text>
+</g>
+<g id="review" data-step="review" aria-label="独立审核" style="color:#a04d17">
+<rect class="hit" x="490" y="790" width="200" height="200" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<g transform="translate(590 848) scale(1) translate(-404 -756)"><rect x="349" y="713" width="111" height="86" rx="7" fill="white" stroke="#cf945e" stroke-width="1.5"/>
+<path d="M360 732l5 5 10 -12" stroke="#006f63" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/></g>
+<g transform="translate(590 848) scale(1) translate(-404 -756)"><path d="M360 757l5 5 10 -12" stroke="#006f63" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/></g>
+<g transform="translate(590 848) scale(1) translate(-404 -756)"><path d="M360 782l5 5 10 -12" stroke="#006f63" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/></g>
+<text x="574" y="830" font-size="15" text-anchor="start" font-weight="500" fill="#142e43" class="">证据</text>
+<text x="574" y="855" font-size="15" text-anchor="start" font-weight="500" fill="#142e43" class="">正确性</text>
+<text x="574" y="880" font-size="15" text-anchor="start" font-weight="500" fill="#142e43" class="">可迁移性</text>
+<text x="590" y="930" font-size="21" text-anchor="middle" font-weight="700" fill="#142e43" class="">独立审核</text>
+<text x="590" y="959" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">核对来源与适用条件</text>
+<text x="590" y="984" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">仅通过的样本进入训练</text>
+</g>
+<g id="sft" data-step="sft" aria-label="LoRA 监督微调" style="color:#a04d17">
+<rect class="hit" x="261" y="790" width="200" height="200" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<g transform="translate(361 848) scale(1) translate(-681 -757)"><path d="M628 727L681 715" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 727L681 743" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 727L681 771" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 727L681 799" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 757L681 715" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 757L681 743" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 757L681 771" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 757L681 799" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 787L681 715" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 787L681 743" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 787L681 771" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M628 787L681 799" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 715L734 737" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 715L734 777" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 743L734 737" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 743L734 777" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 771L734 737" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 771L734 777" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 799L734 737" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M681 799L734 777" stroke="#d9a87c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="628" cy="727" r="7.2" fill="#c98244"/>
+<circle cx="628" cy="757" r="7.2" fill="#c98244"/>
+<circle cx="628" cy="787" r="7.2" fill="#c98244"/>
+<circle cx="681" cy="715" r="7.2" fill="#a04d17"/>
+<circle cx="681" cy="743" r="7.2" fill="#a04d17"/>
+<circle cx="681" cy="771" r="7.2" fill="#a04d17"/>
+<circle cx="681" cy="799" r="7.2" fill="#a04d17"/>
+<circle cx="734" cy="737" r="7.2" fill="#c98244"/>
+<circle cx="734" cy="777" r="7.2" fill="#c98244"/></g>
+<text x="361" y="930" font-size="21" text-anchor="middle" font-weight="700" fill="#142e43" class="">LoRA 监督微调</text>
+<text x="361" y="959" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">新增样本 · 分层回放</text>
+<text x="361" y="984" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">仅更新语言模型适配器</text>
+</g>
+<g id="adapter" data-step="adapter" aria-label="候选适配器" style="color:#a04d17">
+<rect class="hit" x="44" y="790" width="200" height="200" rx="12" fill="transparent" stroke="none" stroke-width="1.5"/>
+<g transform="translate(144 848) scale(1) translate(-155 -755)"><path d="M101 733l54 -21 54 21 -54 21Z" stroke="#a04d17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="#fff"/>
+<path d="M101 755l54 -21 54 21 -54 21Z" stroke="#a04d17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="#f0c395"/>
+<path d="M101 777l54 -21 54 21 -54 21Z" stroke="#a04d17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="#fae5cd"/></g>
+<text x="144" y="930" font-size="21" text-anchor="middle" font-weight="700" fill="#142e43" class="">候选适配器</text>
+<text x="144" y="959" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">冻结权重与版本</text>
+<text x="144" y="984" font-size="16" text-anchor="middle" font-weight="500" fill="#486175" class="">显式选择后启用</text>
+</g>
+<path d="M121 1008H1314" stroke="#a04d17" fill="none" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round"/>
+<g id="format" data-step="format" aria-label="训练数据格式与样例" style="color:#a04d17">
+<rect class="hit" x="110" y="1013" width="1215" height="39" rx="8" fill="transparent" stroke="none"/>
+<text x="163" y="1039" font-size="17" font-weight="700" fill="#a04d17">SFT 数据格式</text>
+<text x="328" y="1039" font-size="16" font-weight="500" fill="#72421f">JSONL 每行一条</text>
+<text x="525" y="1039" font-size="17" font-family="monospace" font-weight="600" fill="#a04d17">id　·　task　·　messages　·　meta</text>
+<text x="932" y="1039" font-size="16" font-weight="500" fill="#72421f">system　→　user　→　assistant</text>
+</g>
+</svg>
+
+</figure>
+<section class="guide" id="evaluation">
+<div class="heading"><h2><small>01</small>Agent RSI 与 Model RSI 评测</h2><span class="tag">V4 历史实测 · 60 题 × 10 轮</span></div>
+<div class="pair">
+<article><h3>Agent RSI · 是否保留新配置</h3><p>首代建立参照。新配置跑完 60 题 × 5 轮后，与最近保留的 Agent 比较。各可比指标均不下降才晋级。</p></article>
+<article><h3>Model RSI · 切换前后有何变化</h3><p>手动切换策略模型的 LoRA 适配器，对比前后两代。算子继承最佳源码，整代变化不能单独归因于模型。</p></article>
+</div>
+<div class="band">
+<article>编译成功率 ↑<strong>97.79%</strong><p>首编通过 / 进入编译</p><small>530 / 542 轮</small></article>
+<article>精度成功率 ↑<strong>98.71%</strong><p>五例全通过 / 有精度结论</p><small>534 / 541 轮</small></article>
+<article>优化成功率 ↑<strong>39.50%</strong><p>采纳新版本 / 有效规划</p><small>237 / 600 轮</small></article>
+<article>Token 效率 ↑<strong>0.582</strong><p>每百万 Token 采纳次数</p><small>237 次 / 407,533,944 Token</small></article>
+</div>
+<p class="note">编译修复归入原轮。合法空策略计入规划，配置故障轮从成功率中剔除。Token 含失败与修复的输入和输出。</p>
+</section>
+<section class="guide" id="training">
+<div class="heading"><h2><small>02</small>Model RSI 训练样本</h2><span class="tag">V4 · 381 条候选，审核前</span></div>
+<p class="intro">600 轮中筛出 32 个算子的 <b>113 个成功案例</b>。每例拆为源码、瓶颈、策略三条样本，共 <b>339 条</b>，另有 <b>26 条反思</b>和 <b>16 条知识问答</b>。</p>
+<p class="note">仅微调 Qwen 策略 Agent。实验输入含父版源码、硬件、20 例规格和 5 例父版时延。只监督回答，当前子版时延仅用于筛选。</p>
+<div class="taskbar" role="group" aria-label="按训练任务切换样本"><button type="button" aria-controls="v4-strategy" aria-pressed="true">策略生成<span>113</span></button>
+<button type="button" aria-controls="v4-source" aria-pressed="false">源码理解<span>113</span></button>
+<button type="button" aria-controls="v4-bottleneck" aria-pressed="false">瓶颈分析<span>113</span></button>
+<button type="button" aria-controls="v4-reflection" aria-pressed="false">失败反思<span>26</span></button>
+<button type="button" aria-controls="v4-knowledge" aria-pressed="false">领域知识<span>16</span></button>
+<button type="button" aria-controls="v4-correction" aria-pressed="false">教师纠错<span>0</span></button></div>
+<div id="records" aria-live="polite"><article class="record" id="v4-strategy">
+<div class="sampletitle"><h3>CrossEntropyLoss · 第 4 轮</h3><small>strategy / 21ac1c5c7e</small></div>
+<div class="io"><article><h4>输入 · user</h4><p>给出一个可实施的 V3 design 和对应 planning，涵盖改动、工作量、资源推导和边界证明。</p><p>例 4　8192 × 16384 float16、8192 int64</p><aside>reduction=sum　·　父版 530.10 μs</aside></article>
+<article><h4>输出 · assistant 摘要</h4><p>sum 模式去掉计数写回，mean 保留计数。</p><aside>静态估算写回事务从 97 减至 49，DMA 事务从 16,482 减至 16,434。</aside></article></div>
+<details><summary>查看样本 JSON</summary><p class="note">原始字段节选 · 保留一例规格与一行源码，回答完整。为方便阅读，已将 user 的指令与上下文分开展示，并展开 assistant 的 JSON 字符串。</p><pre>{
+  "id": "21ac1c5c7eb63281802ede507c3c5ddb837d41180d82d55ed8d54c416c56cb9a",
+  "task": "strategy",
+  "messages": [
+    {
+      "content": "你是 AscendC 算子策略 Agent。仅依据给定的父版源码、算子契约和硬件证据回答。区分静态代价与实测事实，不按用例特判。",
+      "role": "system"
+    },
+    {
+      "role": "user",
+      "content": [
+        "给出一个可实施的 V3 design 和对应 planning，涵盖改动、工作量、资源推导和边界证明。",
+        {
+          "hardware": {
+            "compute": {
+              "aic_core_count": 24,
+              "aiv_core_count": 48,
+              "cube_frequency_mhz": 1800,
+              "vector_frequency_mhz": null
+            },
+            "memory_capacity": {
+              "hbm_bytes": null,
+              "l0a_bytes_per_core": 65536,
+              "l0b_bytes_per_core": 65536,
+              "l0c_bytes_per_core": 131072,
+              "l1_bytes_per_core": 524032,
+              "l2_bytes": 201326592,
+              "ub_bytes_per_core": 196352
+            }
+          },
+          "operator": "CrossEntropyLoss",
+          "parent_us": {
+            "10": 31.02,
+            "14": 41.06,
+            "18": 38.28,
+            "4": 530.1,
+            "5": 267.03
+          },
+          "profile": "dav-2201",
+          "sources": {
+            "op_kernel/ce_kernel.cpp": "Duplicate(oc, accCnt, 8);"
+          },
+          "specs": [
+            {
+              "attrs": {
+                "ignore_index": -100,
+                "reduction": "sum"
+              },
+              "case_id": 4,
+              "dtype": [
+                "float16",
+                "int64"
+              ],
+              "input_shape": [
+                [
+                  8192,
+                  16384
+                ],
+                [
+                  8192
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": {
+        "design": {
+          "boundaries": "包括无本地行或无本地组的贡献核，在sum仍发布零损失。mean继续发布并消费所有计数，全忽略输入沿用原除法；none保持独立输出。稳定归约、ignore判断和舍入点沿用父版。",
+          "current": "行核、未分片列核或分片后的归并核发布核内损失与计数两个FP32平面。末核搬入两面并顺序累加，只有mean使用计数。",
+          "derivation": "每个生产者保留第一平面原索引，第二平面从F处起。sum由每核两次短写降为一次，final仍一次连续读，长度减半。列分片的分类状态另存于lp，不属于该计数平面。",
+          "edits": [
+            {
+              "after": "在原分支内用mean条件包围oc从分配至释放的整个周期。",
+              "before": "损失写回后的oc分配、Duplicate和计数写回位于归约模式公共分支。",
+              "target": "op_kernel/ce_kernel.cpp::ce_row_kernel"
+            },
+            {
+              "after": "在原分支内用mean条件包围oc从分配至释放的整个周期。",
+              "before": "损失写回后的oc分配、Duplicate和计数写回位于归约模式公共分支。",
+              "target": "op_kernel/ce_kernel.cpp::ce_col_kernel"
+            },
+            {
+              "after": "在原分支内用mean条件包围oc从分配至释放的整个周期。",
+              "before": "损失写回后的oc分配、Duplicate和计数写回位于归约模式公共分支。",
+              "target": "op_kernel/ce_kernel.cpp::ce_merge_kernel"
+            },
+            {
+              "after": "按模式计算有效输入字节并沿用DataCopyPad；mean保持双累加，sum单独顺序折叠第一平面。",
+              "before": "cp.blockLen覆盖两个平面，循环同时累计s和c。",
+              "target": "op_kernel/ce_kernel.cpp::ce_final_kernel"
+            }
+          ],
+          "evidence": [
+            {
+              "cost": "每个贡献核多一次四字节写和一次短向量填充。",
+              "fact": "发布损失后又用oc队列槽发布accCnt。",
+              "symbol": "op_kernel/ce_kernel.cpp::ce_row_kernel"
+            },
+            {
+              "cost": "每个贡献核多一次四字节写和一次短向量填充。",
+              "fact": "发布损失后又用oc队列槽发布accCnt。",
+              "symbol": "op_kernel/ce_kernel.cpp::ce_col_kernel"
+            },
+            {
+              "cost": "每个贡献核多一次四字节写和一次短向量填充。",
+              "fact": "发布损失后又用oc队列槽发布accCnt。",
+              "symbol": "op_kernel/ce_kernel.cpp::ce_merge_kernel"
+            },
+            {
+              "cost": "sum每次多读四字节乘以贡献数。",
+              "fact": "结果选择仅在mean使用c，输入DMA却覆盖两面。",
+              "symbol": "op_kernel/ce_kernel.cpp::ce_final_kernel"
+            }
+          ],
+          "invariants": [
+            {
+              "constraint": "同流按生产、必要的merge、final顺序发射，最终标量仍由一个核写入。",
+              "object": "核间可见性"
+            },
+            {
+              "constraint": "分片列路径的vld仍参与屏蔽损失，无论sum或mean均保留。",
+              "object": "有效标志"
+            }
+          ],
+          "optimization": {
+            "bottleneck": {
+              "category": "intermediate_io",
+              "confidence": "low",
+              "evidence": [
+                "例4核末48次四字节计数写及final的192字节计数读均无输出消费者；没有这些事务独占时延的数据。"
+              ]
+            },
+            "expected_effects": [
+              {
+                "direction": "decrease",
+                "metric": "gm_bytes"
+              },
+              {
+                "direction": "decrease",
+                "metric": "writeback_bursts"
+              }
+            ],
+            "mechanism": "从sum的核间归并协议中删除计数平面传输与累加",
+            "primary": "computation_elimination",
+            "resources": [
+              "MTE3",
+              "MTE2",
+              "Vector",
+              "Scalar"
+            ],
+            "supporting": [
+              "data_transfer"
+            ],
+            "tradeoff": "每核只省一次短写，模式分支与测量波动可能盖过收益。"
+          },
+          "problem": "sum的每个归并贡献核仍从输出队列写一个计数。设F为最终归并核读取的贡献数，两个阶段共为无消费者的分母搬运8F字节。",
+          "solution": "只在mean模式执行各生产者的计数输出队列周期。final按模式搬一面或两面，在循环外区分sum与mean，sum仅按原顺序累计损失。",
+          "task": "对硬标签计算稳定交叉熵，按输入属性输出逐行损失、损失总和或有效行均值，最终按输入浮点类型写回。"
+        },
+        "planning": {
+          "available_cores": 48,
+          "buffers": [
+            "主例行核qIn=32800、qT=64、qO=512、bF=65568、bTmp=16384字节；其余每行统计、索引、掩码、广播及标量区合计不足8 KiB，峰值低于196352 B。保持单槽生命周期和库临时空间。",
+            "final的qP=4096 B，qO和bSlot各512 B；F≤48时最多读384 B。主例partT为104个float，sum仅读前48个。列核及merge的分片workspace和UB没有增量。"
+          ],
+          "compute": [
+            "原顺序FP32损失和、稳定max/exp/log以及最终CAST_RINT保留；sum去掉F次短Duplicate和F次计数读取加法，final循环迭代数仍为F。无Cube任务。"
+          ],
+          "engine": "aiv",
+          "parameters": [
+            "每个统计量4字节，F按插件foldBlocks传入；final连续读取4F或8F字节，blockCount=1、两端stride=0。主例bs=1，rp=16384。"
+          ],
+          "pattern": "reduction",
+          "proofs": [
+            "沿用阶段已接受的九项主例静态估算口径；每删一次计数写减一个DMA段、一次队列交接估计和一个短向量重复。同步数为队列交接代理量，只按源码交接计数。",
+            "sum损失平面每核唯一写者；空贡献仍写零。final同流后发射，只读已发布平面，按原下标升序读至F−1。mean也读第二面，none不启动final。",
+            "已核查五个固定规格：4触发，5无归并，10是行mean，14及18是分片列mean；含ignore、奇数宽、单元素及全忽略按原分支计算。对非有限值保留损失所有算术和转换。",
+            "三处生产者仅跳过整组qO事件，其他V到MTE3、final从MTE2到消费端的队列交接沿用原次序。输出向量均从原槽基址开始，既有规约workspace、分片尾部和ABI字段保持一致。"
+          ],
+          "shape_model": [
+            "主例N=8192,C=16384,P=1，FP16输入、INT64标签，FP32统计，sum输出一个FP16。",
+            "全部公开规格按归约属性分派：4、16为sum；5、17为none；其余为mean。行、一般列、小C虚拟列与分片列均按父版查询布局。"
+          ],
+          "task_mapping": "主例48个行核按连续171行分配，末核155行，单核final合并48份。列分片时F=mergeBlocks，其他归约F=numBlocks；保留全部任务及重载次数。",
+          "transfers": [
+            "主例输入268435456 B、标签65536 B、输出2 B。双平面写读各384 B改为各192 B；前端16384次搬入，末端48次损失写、一次partial读、一次标量写。",
+            "损失写使用从qO首址到pG[blk]的4 B DataCopyPad；mean计数地址为pG[F+blk]。final从对齐平面首址精确搬入有效字节，奇数F尾部不用于累加。"
+          ],
+          "used_cores": 48,
+          "work": {
+            "current": {
+              "cube_ops": 0,
+              "dma_bursts": 16482,
+              "gm_bytes": 268501762,
+              "scalar_iterations": 49200,
+              "state_initializations": 0,
+              "sync_events": 16482,
+              "task_lifecycles": 49,
+              "vector_repeat_blocks": 10559586,
+              "writeback_bursts": 97
+            },
+            "target": {
+              "cube_ops": 0,
+              "dma_bursts": 16434,
+              "gm_bytes": 268501378,
+              "scalar_iterations": 49200,
+              "state_initializations": 0,
+              "sync_events": 16434,
+              "task_lifecycles": 49,
+              "vector_repeat_blocks": 10559538,
+              "writeback_bursts": 49
+            }
+          }
+        }
+      }
+    }
+  ],
+  "meta": {
+    "evidence": "d72718e6a371ae43f7489176b37daf120ec0469a2861080ce193b5eadf1e8451",
+    "family": "归约",
+    "mechanism": "computation_elimination",
+    "operator": "CrossEntropyLoss",
+    "parent": "3f762f44eb0532039d7090bcda00d49f7a3051642cdfa649521e9572bc12d6a0",
+    "plan": "d1192f95941cb3ec1305036bca2ae9f2d2474129bee31206499960c61cd7be6e",
+    "state": "bb6aeb8764474a51701fba2804fad4255cf68feb692f17a174e7cd4dbefad946",
+    "teacher": "gpt-6.2-astra"
+  }
+}</pre></details></article>
+<article class="record" id="v4-source" hidden>
+<div class="sampletitle"><h3>NMS · 第 8 轮</h3><small>source / 98a0b9afd5</small></div>
+<div class="io"><article><h4>输入 · user</h4><p>还原算子语义、当前数据流和源码证据。</p><p>例 7　1023 × 4 float32、1023 float32</p><aside>iou_threshold=0.5　·　父版 5,348.80 μs</aside></article>
+<article><h4>输出 · assistant 摘要</h4><p>sortPort 稳定排序，keepPort 检查抑制位图并计算交并比。</p><aside>输出保留框的原始索引，类型为 int64。</aside></article></div>
+<details><summary>查看样本 JSON</summary><p class="note">原始字段节选 · 保留一例规格与一行源码，回答完整。为方便阅读，已将 user 的指令与上下文分开展示，并展开 assistant 的 JSON 字符串。</p><pre>{
+  "id": "98a0b9afd5de4cf6795aafc5849b250cceab066768342a7322929e403fe1055c",
+  "task": "source",
+  "messages": [
+    {
+      "content": "你是 AscendC 算子策略 Agent。仅依据给定的父版源码、算子契约和硬件证据回答。区分静态代价与实测事实，不按用例特判。",
+      "role": "system"
+    },
+    {
+      "role": "user",
+      "content": [
+        "还原算子语义、当前数据流和源码证据。",
+        {
+          "hardware": {
+            "compute": {
+              "aic_core_count": 24,
+              "aiv_core_count": 48,
+              "cube_frequency_mhz": 1800,
+              "vector_frequency_mhz": null
+            },
+            "memory_capacity": {
+              "hbm_bytes": null,
+              "l0a_bytes_per_core": 65536,
+              "l0b_bytes_per_core": 65536,
+              "l0c_bytes_per_core": 131072,
+              "l1_bytes_per_core": 524032,
+              "l2_bytes": 201326592,
+              "ub_bytes_per_core": 196352
+            }
+          },
+          "operator": "NMS",
+          "parent_us": {
+            "10": 39445.94,
+            "14": 138730.86,
+            "16": 567.37,
+            "17": 75895.63,
+            "7": 5348.8
+          },
+          "profile": "dav-2201",
+          "sources": {
+            "op_kernel/nms_kernel.cpp": "float inter = xOverlap * overlap(a[1], a[3], b[1], b[3]);"
+          },
+          "specs": [
+            {
+              "attrs": {
+                "iou_threshold": 0.5
+              },
+              "case_id": 7,
+              "dtype": [
+                "float32",
+                "float32"
+              ],
+              "input_shape": [
+                [
+                  1023,
+                  4
+                ],
+                [
+                  1023
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": {
+        "current": "sortPort 按 NaN 分段稳定归并索引，依序复制坐标。keepPort 逐字读取抑制位图，逐对检查横向重叠，再计算交集、并集和严格阈值比较，最后写回数量。",
+        "evidence": [
+          {
+            "cost": "每个零交集命中均可省一次后续框面积和完整并集、求商与阈值比较。",
+            "fact": "inter 的定义位于 xOverlap 为零的 continue 之后，total 和除法紧随其后。",
+            "symbol": "op_kernel/nms_kernel.cpp::keepPort"
+          }
+        ],
+        "task": "连续 float32 框和分数按稳定次序执行贪心抑制，输出保留框的 int64 原始索引。"
+      }
+    }
+  ],
+  "meta": {
+    "evidence": "33af70c47175bd811723c57f5a1963778ddff53381ebf89261188db370bd835b",
+    "family": "排序与选择",
+    "mechanism": "computation_elimination",
+    "operator": "NMS",
+    "parent": "ead56ba2a51fcea88780e00f26a83ae229fd216b475d16ea8f3d4939d8593052",
+    "plan": "72ec5cdecb9c3597962d680e1cfbc1e10f48d6b3348f9bed2fcae5bfec99ae90",
+    "state": "bb6aeb8764474a51701fba2804fad4255cf68feb692f17a174e7cd4dbefad946",
+    "teacher": "gpt-6.2-astra"
+  }
+}</pre></details></article>
+<article class="record" id="v4-bottleneck" hidden>
+<div class="sampletitle"><h3>ROIAlign · 第 3 轮</h3><small>bottleneck / b50fc333cd</small></div>
+<div class="io"><article><h4>输入 · user</h4><p>说明结构开销和可能的瓶颈，列出源码依据与证据局限。</p><p>例 12　2 × 256 × 97 × 97 float32、193 × 5 float32</p><aside>sampling_ratio=2　·　父版 1,386.91 μs</aside></article>
+<article><h4>输出 · assistant 摘要</h4><p>同一核处理同一 ROI 的多个通道块时，重复读取坐标、构造几何表。</p><aside>例 12 准备次数静态估计可从 1,158 降至 232。例 3 无法复用，置信度低。</aside></article></div>
+<details><summary>查看样本 JSON</summary><p class="note">原始字段节选 · 保留一例规格与一行源码，回答完整。为方便阅读，已将 user 的指令与上下文分开展示，并展开 assistant 的 JSON 字符串。</p><pre>{
+  "id": "b50fc333cd339f5efd65ccd556fbd86b20f07e613c731b338b92a5dafe3b4b47",
+  "task": "bottleneck",
+  "messages": [
+    {
+      "content": "你是 AscendC 算子策略 Agent。仅依据给定的父版源码、算子契约和硬件证据回答。区分静态代价与实测事实，不按用例特判。",
+      "role": "system"
+    },
+    {
+      "role": "user",
+      "content": [
+        "说明结构开销和可能的瓶颈，列出源码依据与证据局限。",
+        {
+          "hardware": {
+            "compute": {
+              "aic_core_count": 24,
+              "aiv_core_count": 48,
+              "cube_frequency_mhz": 1800,
+              "vector_frequency_mhz": null
+            },
+            "memory_capacity": {
+              "hbm_bytes": null,
+              "l0a_bytes_per_core": 65536,
+              "l0b_bytes_per_core": 65536,
+              "l0c_bytes_per_core": 131072,
+              "l1_bytes_per_core": 524032,
+              "l2_bytes": 201326592,
+              "ub_bytes_per_core": 196352
+            }
+          },
+          "operator": "ROIAlign",
+          "parent_us": {
+            "11": 249.29,
+            "12": 1386.91,
+            "13": 252.19,
+            "3": 39.4,
+            "4": 1395.86
+          },
+          "profile": "dav-2201",
+          "sources": {
+            "op_kernel/roi_align_kernel.cpp": "int64_t bo = n * 5;"
+          },
+          "specs": [
+            {
+              "attrs": {
+                "aligned": false,
+                "outputHeight": 13,
+                "outputWidth": 13,
+                "sampling_ratio": 2,
+                "spatial_scale": 0.0625
+              },
+              "case_id": 12,
+              "dtype": [
+                "float32",
+                "float32"
+              ],
+              "input_shape": [
+                [
+                  2,
+                  256,
+                  97,
+                  97
+                ],
+                [
+                  193,
+                  5
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": {
+        "bottleneck": {
+          "category": "memory_traffic",
+          "confidence": "low",
+          "evidence": [
+            "例12同ROI连续任务按源码重复五个boxes标量读取和整块几何表生成，1158次可缩至232次。",
+            "例3无复用；例4逐ROI网格和本版流水占比未知。"
+          ]
+        },
+        "evidence": [
+          {
+            "cost": "每段可跳过其余块的五个GM标量读取及相同的整表构造。",
+            "fact": "bo=n*5仅取决于ROI，hiI按本地lane生成，coff与offMax不含c0。",
+            "symbol": "op_kernel/roi_align_kernel.cpp::roi_align_kernel"
+          }
+        ],
+        "problem": "相邻同核同ROI的单位任务拥有相同的boxes、采样网格和局部通道偏移。当前每次推进通道块均重新执行其准备过程。"
+      }
+    }
+  ],
+  "meta": {
+    "evidence": "ab46fa005a9830f36a0afa2b8f9706b0fdf292b85bb93ceaa8282dbfdbe94681",
+    "family": "采样与窗口",
+    "mechanism": "data_reuse",
+    "operator": "ROIAlign",
+    "parent": "bff6c838b21149dedb3aa16e331d4f0771cb50f27ffe676c5d2a9309d59ac314",
+    "plan": "d7f8901c9fde3335e51836e7f5ffc96d546f466c6fa6ca45a0e3b68e33a4d8d8",
+    "state": "bb6aeb8764474a51701fba2804fad4255cf68feb692f17a174e7cd4dbefad946",
+    "teacher": "gpt-6.2-astra"
+  }
+}</pre></details></article>
+<article class="record" id="v4-reflection" hidden>
+<div class="sampletitle"><h3>SwiGlu · 第 1 → 2 轮</h3><small>reflection / 7ef0ed84ec</small></div>
+<div class="io"><article><h4>输入 · user</h4><p>结合上一次同父版的无收益试验，提出不同的改动，说明新方向解决的开销、依据和代价。</p><p>例 13　11 × 13 × 16 × 67 float32</p><aside>dim=2　·　父版 3.00 μs</aside><aside>上轮合并写回，例 13 时延增加 9.33%。</aside></article>
+<article><h4>输出 · assistant 摘要</h4><p>针对非 Gather 路径，满足批组和行距条件时按整行分核，减少跨核短尾段。</p><aside>代价是个别核的负载可能增加。</aside></article></div>
+<details><summary>查看样本 JSON</summary><p class="note">原始字段节选 · 保留一例规格与一行源码，回答完整。为方便阅读，已将 user 的指令与上下文分开展示，并展开 assistant 的 JSON 字符串。</p><pre>{
+  "id": "7ef0ed84ecbc6e6f0d9309eef3a8884ea7b547c8a6ebb28d5ad86abd30cbf798",
+  "task": "reflection",
+  "messages": [
+    {
+      "content": "你是 AscendC 算子策略 Agent。仅依据给定的父版源码、算子契约和硬件证据回答。区分静态代价与实测事实，不按用例特判。",
+      "role": "system"
+    },
+    {
+      "role": "user",
+      "content": [
+        "结合上一次同父版的无收益试验，提出不同的改动，说明新方向解决的开销、依据和代价。",
+        {
+          "hardware": {
+            "compute": {
+              "aic_core_count": 24,
+              "aiv_core_count": 48,
+              "cube_frequency_mhz": 1800,
+              "vector_frequency_mhz": null
+            },
+            "memory_capacity": {
+              "hbm_bytes": null,
+              "l0a_bytes_per_core": 65536,
+              "l0b_bytes_per_core": 65536,
+              "l0c_bytes_per_core": 131072,
+              "l1_bytes_per_core": 524032,
+              "l2_bytes": 201326592,
+              "ub_bytes_per_core": 196352
+            }
+          },
+          "operator": "SwiGlu",
+          "parent_us": {
+            "1": 5.94,
+            "13": 3.0,
+            "2": 31.0,
+            "5": 608.88,
+            "6": 6.1
+          },
+          "prior_trial": {
+            "delta_pct": {
+              "1": 0.673400673400674,
+              "13": 9.333333333333327,
+              "2": -2.3225806451612865,
+              "5": -0.07554854815399363,
+              "6": 0.6557377049180334
+            },
+            "edits": [
+              {
+                "after": "按UB行距与合并长度上限选择单块或原多块参数，复用DataCopyPad及队列释放",
+                "before": "isB分支使用cpOut的多块描述符搬出yd",
+                "target": "op_kernel/swi_glu_kernel.cpp::swi_glu_kernel"
+              }
+            ]
+          },
+          "profile": "dav-2201",
+          "sources": {
+            "op_kernel/swi_glu_kernel.cpp": "const int64_t s = (int64_t)AscendC::GetBlockIdx() * workPerCore;"
+          },
+          "specs": [
+            {
+              "attrs": {
+                "dim": 2
+              },
+              "case_id": 13,
+              "dtype": [
+                "float32"
+              ],
+              "input_shape": [
+                [
+                  11,
+                  13,
+                  16,
+                  67
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": {
+        "evidence": [
+          {
+            "cost": "每个行内核切口额外产生一个行段及对应两读一写。",
+            "fact": "原s和e由workPerCore裁剪，与行宽无整除约束。",
+            "symbol": "op_kernel/swi_glu_kernel.cpp::swi_glu_kernel"
+          }
+        ],
+        "problem": "当核边界落在可成组的行内，边界两侧分别执行独立装入、计算与写回，额外生成短向量尾段。",
+        "solution": "仅调整非Gather路径的起止位置。原空核先返回；在已有批组门限成立、pitch等于有效行字节且A足够时，按完整行数均分，其余沿用原区间。",
+        "tradeoff": "行粒度会提高个别核的元素数，切口减少能否抵消算术和负载尾差需实测。"
+      }
+    }
+  ],
+  "meta": {
+    "evidence": "008a35fa793a091bfe83b07a61827b0794d3f78b605da79d58b078f4f6181e18",
+    "family": "激活与门控",
+    "mechanism": "parallelization",
+    "operator": "SwiGlu",
+    "parent": "c58ab96fb34f22fd8e926925d88fd5e7515873dc7464c03a79d4cacbe0a3d243",
+    "plan": "502cffa3a4ebddcd06e689532eafdc5fcc293960fb1b0d35fa05cdf390159b31",
+    "prior": "6a6886093535ba67097982e1d6c7385f81bac32d71144c29e90ef0eed3917fb8",
+    "state": "bb6aeb8764474a51701fba2804fad4255cf68feb692f17a174e7cd4dbefad946",
+    "teacher": "gpt-6.2-astra"
+  }
+}</pre></details></article>
+<article class="record" id="v4-knowledge" hidden>
+<div class="sampletitle"><h3>UB 搬运 · 硬件知识库</h3><small>knowledge / b2470f4f59</small></div>
+<div class="io"><article><h4>输入 · user</h4><p>说明该 AscendC 主题的适用条件、资源约束与风险。</p><aside>profile = dav-2201　·　topic = transfer</aside></article>
+<article><h4>输出 · assistant 摘要</h4><p>普通 UB 连续搬运以 32 B 为粒度，对应 8 个 FP32 或 16 个 FP16 元素。</p><aside>分别检查起点和长度，GM 尾部不得越界。</aside></article></div>
+<details><summary>查看样本 JSON</summary><p class="note">完整样本。为方便阅读，已将 user 的指令与上下文分开展示，并展开 assistant 的 JSON 字符串。</p><pre>{
+  "id": "b2470f4f594f31876eb6020af6b81f1d1d0c9a01c344fca171b1c870822c0ae4",
+  "task": "knowledge",
+  "messages": [
+    {
+      "content": "你是 AscendC 算子策略 Agent。仅依据给定的父版源码、算子契约和硬件证据回答。区分静态代价与实测事实，不按用例特判。",
+      "role": "system"
+    },
+    {
+      "role": "user",
+      "content": [
+        "说明该 AscendC 主题的适用条件、资源约束与风险。",
+        {
+          "profile": "dav-2201",
+          "topic": "transfer"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": {
+        "constraint": "普通 UB 连续搬运以 32 B 为粒度。FP32、FP16/BF16、INT8 分别对应 8、16、32 个元素。起点和长度分开检查，GM 尾部不能越过分配边界。打包类型按物理存储字节核算。"
+      }
+    }
+  ],
+  "meta": {
+    "reference": "hardware/dav-2201/architecture-knowledge.md",
+    "topic": "transfer"
+  }
+}</pre></details></article>
+<article class="record" id="v4-correction" hidden>
+<div class="sampletitle"><h3>V4 由 gpt-6.2-astra 规划，未触发 Qwen 教师纠错</h3><small>correction / 无样本</small></div>
+<div class="io"><article><h4>触发条件与输入</h4><p>资料齐备后，Qwen 仍在至少两个算子上出现同类问题。教师读取原方案、错误诊断和参考资料。</p></article><article><h4>预期输出</h4><p>问题、修订方案、约束、验证步骤及原文出处。修订标注为未经真机验证。</p></article></div></article></div>
+<details><summary>筛选规则与样本来源</summary>
+<p>排除验证集和测试集算子族，核验 V3 方案、父版指纹和五例真机回执。去重后每题最多选 6 例。反思要求相邻两轮的父版、用例与测量条件一致，前轮无收益，后轮换机制并获采纳。</p>
+<p class="note">JSONL 每行一条。system 约束角色，user 提供任务和上下文，assistant 保存目标答案。id 用于去重，meta 用于追溯。可按样本 ID 前缀检索原文。</p>
+<code>runs/model-rsi/cycles/v4-01/raw/sft.jsonl
+runs/model-rsi/cycles/v4-01/raw/manifest.json
+runs/ascendc/kernel-rsi-v4/generation_000/analysis.json</code></details>
+</section>
+<section class="guide" id="qwen">
+<div class="heading"><h2><small>03</small>Qwen3.8-27B 规划失败分析</h2><span class="tag">V6 超时与三例复测</span></div>
+<div class="steps">
+<article><h3>首轮规划超时</h3><p>执行器默认限时 30 分钟。7 个算子在规划阶段超时，尚未进入编译或真机评测。</p></article>
+<article><h3>反复调用无关工具</h3><p>复测时，SwiGlu 查询模型列表 10 次、调用看图工具 1 次。原始超时中各环节耗时未知。</p></article>
+<article><h3>禁用工具后仍未通过校验</h3><p>直接提供源码和资料后，三例均在 4 分钟内返回，但首稿均未通过静态校验。</p></article>
+</div>
+<table aria-label="禁用工具后的三例首稿校验"><thead><tr><th>算子</th><th>首稿耗时</th><th>校验未通过的原因</th></tr></thead><tbody>
+<tr><td>Exp</td><td>178 秒</td><td>设计字段层级与 V3 协议不符。</td></tr>
+<tr><td>SwiGlu</td><td>151 秒</td><td>预测任务数增加，工作量表却写成不变。</td></tr>
+<tr><td>ArgMax</td><td>226 秒</td><td>shape_model 格式错误，推导文本长度不合规。</td></tr>
+</tbody></table>
+<details><summary>查看 Token 用量与日志来源</summary><p>三例并发，首稿耗时含 Codex 调用与生成。后续加强结构约束的复测已中止，未计入本表。</p>
+<code>算子       输入 Token    输出 Token
+Exp           27,369         2,982
+SwiGlu        30,933         2,508
+ArgMax        36,807         3,843
+
+runs/ascendc/rsi-runtime/v6-timeouts-1798542243/generation_000/operators/*/attempts/0/failure.json
+runs/ascendc/planner-validation/first/*/0/planning.jsonl
+runs/ascendc/planner-validation/isolated/*/report.json</code></details>
+</section>
+</main>
+<dialog aria-labelledby="detail-title"><button aria-label="关闭详情">×</button><h2 id="detail-title"></h2><section></section><code></code></dialog>
+<template id="breakdown"><div class="metrics">
+<p><b>编译成功率 ↑</b>首次编译通过次数 ÷ 首次编译次数</p>
+<p><b>精度成功率 ↑</b>五例全部通过的轮数 ÷ 有精度结论的轮数</p>
+<p><b>优化成功率 ↑</b>采纳新版本的轮数 ÷ 有效规划轮数</p>
+<p><b>Token 效率 ↑</b>每百万输入和输出 Token 获得的采纳次数</p>
+</div></template>
+<script>
+const tasksBar=document.querySelector('.taskbar');
+tasksBar.addEventListener('click',event=>{
+ const chosen=event.target.closest('button');
+ if(!chosen)return;
+ for(const button of tasksBar.querySelectorAll('button')){
+  button.setAttribute('aria-pressed',String(button===chosen));
+  document.getElementById(button.getAttribute('aria-controls')).hidden=button!==chosen;
+ }
+});
+const details={
+prepare:[
+'① 固定评测条件。按 V0 登记表读取每题的 5 个代表用例及物理卡绑定，核对 shape、dtype、属性、设备和计时协议。每张卡的精度与性能共用一个验证槽。',
+'② 确认初始性能。先核验 V0 源码指纹、五例精度和逐例时延。已有同一测量条件的有效结果可以复用，缺少基线须先补齐。初始采集不占优化轮次。',
+'③ 确定比较对象。首代从 V0 开始，后续从上代最佳源码开始。每轮与当前父版比较，同时用固定 V0 检查单例退化。',
+'manifest.json → baseline-panel.json → performance_context.json'],
+format:[
+'每行是一个 JSON 对象。这里展示字段结构，真实回答见页面下方的 V4 训练样本。切换任务可查看不同的输入与答案。',
+'raw/sft.jsonl → 独立审核 → approved/sft.jsonl'],
+
+source:[
+'第一轮读取已核验的 V0 或上一代继承的最佳源码。初始精度和时延采集在优化循环开始前完成，不占 5 轮规划预算。',
+'读取完整 Host 与 Kernel、全部公开 shape、dtype、属性和设备容量。后续轮次从当前最佳版本重新出发，同时带上逐例时延、波动和失败记录。',
+'performance_context.json · hardware/device_0.json'],
+planner:[
+'控制器先汇总时延、形状差异、静态成本和历史反例，生成候选瓶颈与检索方向。缺少计数器时，利用率仍属未知。',
+'策略 Agent 结合源码核查瓶颈，比较 1 至 3 个方向，每轮选一个主假设，给出资源推导、五例方向预测和反证条件。证据不足可提交空策略，本轮仍计数。',
+'图中采用 qwen38-planning 分工，只有规划使用 Qwen3.8-27B。遇到符合条件的重复失利或预测偏差时，Codex 可先独立复核。控制器校验并冻结非空方案。',
+'bottleneck.json → strategy/proposal.json · strategy/planning.json'],
+implement:[
+'Codex 在独立子版实施冻结方案，只改已有 op_kernel/ C/C++ 文件。Host、插件、官方用例和 Golden 保持只读。',
+'编译失败时依据首个可定位错误修复，最多 3 次，不另占规划轮次。每次变更后重新构建和验证。精度失败或时延无收益不会触发编译修复。',
+'strategy/implementation.json · failure.json'],
+npu:[
+'同一张卡上的精度和计时共用一个验证槽。先让固定五例全部通过官方精度检查，再复用动态库和原始输入计时。',
+'每例试跑 1 次、预热 3 次、独立计时 5 次。每次先对全部 Kernel 的 elapsed_us 求和，再取 5 次总时延的中位数。只比较设备、用例和协议一致的记录。',
+'precision/precision.json · performance/latency.json'],
+gate:[
+'五例时延几何平均值必须低于父版。每一例相对父版、相对固定 V0 的时延增幅都不得超过 5%。',
+'降幅大于 0 且不超过 1% 时复测一次，复测同样达标才接受，成绩沿用首测。持平、变慢、精度失败或无可实施策略均保留父版。',
+'记录本轮证据后，剩余轮次继续从最佳源码规划。基线、环境或计时故障等可提前结束，记录不完整时不生成整代候选。',
+'attempts/ · reflection.json · winner.json'],
+archive:[
+'运行前冻结模型配置、Skills、Knowledge、Memory 和 Prompts。整代结束后核验 60 题各 5 轮的记录，检查继承源码、计划、补丁、真机回执和最佳版本。短批次不参与晋级。',
+'按算子和规划轮次合并编译修复。保留首编结果、最终精度和采纳结果。合法空策略计入规划总轮数，配置故障轮次单独归档。',
+'按整代汇总各项分子和分母。输入和输出 Token 包括失败与修复消耗。',
+'operators/*/complete.json → analysis.json → scorecard.json'],
+assess:[
+'首代建立参照。候选 Agent 跑完整代后，各可比指标均不低于最近保留的 Agent 才晋级。',
+'策略模型手动切换，按同一口径比较前后两代。继承源码会影响结果。',
+'scorecard.json · decision.json'],
+learn:[
+'汇总全部算子的记录，归纳时最多选取 100 条详细示例。Codex 每代最多提出 8 条建议，每条至少引用两个不同算子的证据。',
+'可迁移策略方法还需同一瓶颈与主辅机制组合下至少两个算子成功、一个未获接受的实测反例。复测未确认的结果不作为新建议的依据。',
+'按阶段区分资料未提供、已提供和提示后仍失败。冲突观察暂停使用，保留证据并允许后续修订。',
+'evolution.json · method_review.json · memory/agent_update.json'],
+agent:[
+'Skills 更新检查重点，Knowledge 记录方法与适用条件，Memory 积累证据与冲突，Prompts 调整复核顺序。检索按阶段、机制、算子族和错误签名匹配。',
+'控制器冻结四层输入、模型配置和内容指纹。每代生成一次候选，候选在下一代投入使用，全代结束后再决定是否保留。官方校验器与验收规则保持固定。',
+'candidate/ · policy.json · proposal.json'],
+data:[
+'每完成两次 Agent RSI，自动对这两代的 600 轮记录执行一次 model-cycle。可单独指定历史完整代次。排除已登记的验证与测试算子族。按原规划合并修复，核对父版源码指纹、实验记录、设备回执和五例时延。',
+'筛选有完整 V3 设计、五例计时可靠的案例，排除配置故障、显式续接分支、未确认复测和不可移植内容。按父版与改动去重，优先覆盖不同优化机制，默认每题最多 6 个案例。',
+'案例数与样本数不同。一个案例可拆成多条任务，最终按 messages 的摘要去重。',
+'model-cycle → raw/manifest.json'],
+gaps:[
+'按 API、数据流、容量、瓶颈、策略、可行性、反思和协议八类排查。至少两个不同算子出现同类问题，才形成重复信号。',
+'先查关键资料是否送达。资料不足时优先查检索。仅 Qwen 规划且资料齐备的重复问题进入教师复核。其他模型的历史仅作为教学来源。',
+'raw/manifest.json → archives[].signals'],
+teach:[
+'成功示范。一条已采纳的 V3 规划拆成三条样本，分别学习源码理解、瓶颈分析和策略生成。输入来自父版，答案取自实施前的规划。当前子版时延只用于筛选。',
+'失败反思。相邻两轮的父源码、用例和测量身份相同，前一轮无收益，后一轮换机制并成功时，加入上次改动和逐例时延变化，学习新方案的依据与代价。',
+'知识与纠错。从本地机制和硬件资料生成知识问答。对符合条件的 Qwen 问题，Codex 教师须引用可核验的原文，修订标为未经真机验证。',
+'点击图底部的「SFT 数据格式」切换六类任务，查看字段示例。',
+'raw/sft.jsonl · raw/teaching.json'],
+review:[
+'审核员使用独立的 Codex 会话，逐条检查证据、正确性、可迁移性和数据泄漏。审核支持分批续跑，整批结束后发布通过的样本。',
+'自动调度时调用教师和审核员。单独运行 model-cycle 时须指定 --execute。规划时的逐例性能预测、盲测题、偏好对和奖励信号均不作为监督目标。',
+'approved.review/ · approved/audit.json · approved/sft.jsonl'],
+sft:[
+'排除已退役、重复和超长样本。model-cycle 默认要求至少 32 条有效新增样本，包含新的完整策略。每 4 条新增样本最多回放 1 条旧样本。',
+'每两代自动检查训练条件，未达门槛则记录 waiting_for_data。单独训练须指定 --execute --train 和输出目录。仅对回答部分计算损失，更新语言模型注意力层的 q_proj 与 v_proj 适配器。默认每 10 次优化器更新保存断点。',
+'--parent 增量学习 · --resume 中断恢复'],
+adapter:[
+'训练结束后保存 LoRA 适配器和模型状态，记录基座指纹、父版本、知识与数据版本、参数和训练摘要。',
+'没有自动晋级或自动上线。部署时校验权重，新的 qwen38-planning 实验显式选择已加载的适配器。实施、修复、复核与经验归纳继续使用 Codex。',
+'model-state.json · OPENRSI_PLANNER_ADAPTER']
+};
+function sampleView(){
+ const box=document.createElement('div')
+ box.className='sample'
+ box.innerHTML='<label>任务　<select></select></label><pre></pre><p><b>id</b> 由 messages 计算摘要，用于去重。<b>task</b> 标记任务类型。<b>meta</b> 记录来源与证据，不进入模型输入。</p><p>只对 <b>messages</b> 分词。user 包含任务指令和序列化的上下文，assistant 保存 JSON 字符串。仅回答和结束标记参与损失计算。</p>'
+ const select=box.querySelector('select')
+ const tasks={"source": "还原算子语义、当前数据流和源码证据。", "bottleneck": "说明结构开销和可能的瓶颈，列出源码依据与证据局限。", "strategy": "给出一个可实施的 V3 design 和对应 planning，涵盖改动、工作量、资源推导和边界证明。", "reflection": "结合上一次同父版的无收益试验，提出不同的改动，说明新方向解决的开销、依据和代价。", "correction": "复核前一次规划的问题，依据给定资料提出修订策略、约束和验证步骤，不声称已经实测。", "knowledge": "说明该 AscendC 主题的适用条件、资源约束与风险。"}
+ const names={strategy:'策略生成',source:'源码理解',bottleneck:'瓶颈分析',reflection:'失败反思',knowledge:'领域知识',correction:'教师纠错'}
+ const fields=keys=>Object.fromEntries(keys.split(' ').map(k=>[k,'…']))
+ const output={strategy:'design planning',source:'task current evidence',bottleneck:'problem evidence bottleneck',reflection:'problem solution evidence tradeoff',knowledge:'constraint',correction:'problem revision constraints validation source quote'}
+ for(const [key,label] of Object.entries(names))select.add(new Option(label+' · '+key,key))
+ const paint=()=>{
+  const task=select.value
+  let context=fields('operator profile hardware specs parent_us sources')
+  let meta=fields('operator family mechanism teacher parent plan evidence state')
+  if(task==='reflection'){context.prior_trial=fields('edits delta_pct');meta.prior='…'}
+  if(task==='knowledge'){context=fields('profile topic');meta=fields('reference topic')}
+  if(task==='correction'){
+   context=fields('operator capability profile hardware specs sources references previous_design issue diagnostic')
+   meta={...fields('operator family state parent evidence capability mechanism'),verified_device:false}
+  }
+  const messages=[
+   {role:'system',content:"你是 AscendC 算子策略 Agent。仅依据给定的父版源码、算子契约和硬件证据回答。区分静态代价与实测事实，不按用例特判。"},
+   {role:'user',content:tasks[task]+'\n'+JSON.stringify(context)},
+   {role:'assistant',content:JSON.stringify(fields(output[task]))}
+  ]
+  box.querySelector('pre').textContent=JSON.stringify({id:'…',task,messages,meta},null,2)
+ }
+ select.onchange=paint;paint();return box
+}
+const dialog=document.querySelector('dialog');
+for(const node of document.querySelectorAll('[data-step]')){
+ node.setAttribute('role','button');node.setAttribute('tabindex','0');
+ const show=()=>{
+  const lines=details[node.id];
+  dialog.style.setProperty('--accent',node.style.color);
+  dialog.querySelector('h2').textContent=node.getAttribute('aria-label');
+  dialog.querySelector('section').replaceChildren(...lines.slice(0,-1).map(line=>{const p=document.createElement('p');p.textContent=line;return p}));
+  dialog.classList.toggle('wide',node.id==='format')
+  if(node.id==='format')dialog.querySelector('section').append(sampleView())
+  if(node.id==='assess')dialog.querySelector('section').prepend(document.querySelector('#breakdown').content.cloneNode(true));
+  dialog.querySelector('code').textContent=lines.at(-1);
+  dialog.showModal();dialog.scrollTop=0;
+ };
+ node.addEventListener('click',show);
+ node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}});
+}
+dialog.querySelector('button').onclick=()=>dialog.close();
+dialog.addEventListener('click',e=>{if(e.target===dialog){
+ const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+}});
+</script>
+</body></html>

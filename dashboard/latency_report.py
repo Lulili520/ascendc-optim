@@ -7,6 +7,7 @@ import json
 import math
 import os
 import re
+import sys
 import threading
 import time
 from collections import deque
@@ -19,6 +20,8 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 TEMPLATE = Path(__file__).with_suffix(".html")
+if __name__ == "__main__":
+    sys.path.insert(0, str(TEMPLATE.resolve().parents[1] / "src"))
 
 
 @lru_cache(maxsize=128)
@@ -168,6 +171,14 @@ def stage(d, name, rows):
     return "准备下一步"
 
 
+@lru_cache(maxsize=4)
+def generation_rates(path, stamp):
+    # Older complete generations predate scorecard.json. Reuse the same calculation.
+    from open_science.generations.scorecard import archived_rates
+
+    return archived_rates(read(path))
+
+
 def collect(root, cache=None):
     operators = root / "operators"
     progress = read(operators / "progress.json")
@@ -228,13 +239,19 @@ def collect(root, cache=None):
                 card=status.get("card"),
             )
         )
+    rates = None
+    analysis = root / "analysis.json"
+    complete = (root / "decision.json").exists()
+    if complete and analysis.exists():
+        rates = generation_rates(analysis, analysis.stat().st_mtime_ns)
     return dict(
+        rates=rates,
         ops=data,
         run=root.parent.name,
         generation=root.name,
         limit=layout.get("rounds", 10),
         running=running,
-        complete=(root / "decision.json").exists(),
+        complete=complete,
     )
 
 
@@ -288,7 +305,25 @@ def public_view(data):
         ops.append(
             dict(name=op["name"], status=op["status"], rounds=op["rounds"], rows=rows)
         )
+    rates = data.get("rates")
+    if rates:
+
+        def numeric(obj, keys):
+            return {
+                k: obj[k] if type(obj.get(k)) in (int, float) else None for k in keys
+            }
+
+        rates = {
+            key: numeric(rates[key], ("n", "total", "value"))
+            for key in (
+                "compile_success_rate",
+                "precision_success_rate",
+                "optimization_success_rate",
+                "token_efficiency",
+            )
+        }
     return dict(
+        rates=rates,
         ops=ops,
         run="OpenRSI",
         generation=data["generation"],

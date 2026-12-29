@@ -9,10 +9,21 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from open_science import PROJECT
-from open_science.agents.search import RULES
+from open_science.agents.runner import (
+    MIXED,
+    MODEL,
+    check_profile,
+    profile_for,
+    runtime_config,
+)
+from open_science.agents.search import RULES, compiler_key
 from open_science.ascendc import contract as c
 from open_science.core.files import read, save
 from open_science.knowledge.memory import snapshot
+
+from . import adaptation, methods
+from . import guidance as learning_steps
+from .learning import GUIDE, measured_fact, retrieve, summarize
 
 LAYERS = ("prompts", "skills", "knowledge", "memory", "AGENTS.md", "policy.json")
 CHECKS = {
@@ -36,7 +47,16 @@ def rank_lessons(query, lessons):
             result.update(word[i : i + 2] for i in range(len(word) - 1))
         return result
 
-    docs = [terms(r["condition"] + " " + r["check"]) for r in lessons]
+    docs = [
+        terms(
+            r["condition"]
+            + " "
+            + r["check"]
+            + " "
+            + " ".join((r.get("method") or {}).values())
+        )
+        for r in lessons
+    ]
     counts = Counter(k for d in docs for k in d)
 
     def unit(d):
@@ -59,13 +79,17 @@ class State:
     id: str
     model: str
     recovery: Path | None = None
+    rounds: int = c.PLANNING_ROUNDS
 
     def check(self):
         actual = c.tree_hash(*(self.root / name for name in LAYERS))
         if actual != self.id or read(self.root / "policy.json")["model"] != self.model:
             raise ValueError("agent state changed")
+        check_profile(profile_for(self), self.model)
 
-    def hints(self, name, stage, family, routes=(), query=""):
+    def hints(
+        self, name, stage, family, routes=(), query="", history=(), diagnostic=""
+    ):
         self.check()
         data = read(self.root / "memory/observations.json")
         policy = read(self.root / "policy.json")
@@ -83,12 +107,19 @@ class State:
                 default=0,
             )
 
+        exact = compiler_key(diagnostic) if stage == "compile_fix" else None
+        routes_for_stage = learning_steps.retrieve(
+            self.root, stage, family, categories, query, exact
+        )
+        preferred = {x["key"] for x in routes_for_stage}
         rows = [
             r
             for r in data
             if r["status"] == "active"
+            and set(r["outcomes"]).intersection(adaptation.STAGE_OUTCOMES[stage])
             and (
-                r["family"] == family
+                (exact and exact == r["failure"])
+                or r["family"] == family
                 or (
                     stage == "planning"
                     and not r["failure"]
@@ -96,22 +127,25 @@ class State:
                     and r.get("bottleneck") in categories
                 )
             )
-            and (
-                stage in ("implementation", "compile_fix") or r["failure"] not in RULES
-            )
+            and (stage != "compile_fix" or not exact or r["failure"] == exact)
         ]
         rows.sort(
             key=lambda r: (
+                not (exact and exact == r["failure"]),
+                r["key"] not in preferred,
                 r.get("bottleneck") not in categories,
                 name not in r["operators"],
                 -similarity(r),
                 -r["support"],
             )
         )
+        suspended = adaptation.disputed(self.root)
         lessons = [
             r
             for r in read(self.root / "knowledge/lessons.json")
-            if r["stage"] == stage and (r["scope"] == "all" or family in r["families"])
+            if r["id"] not in suspended
+            and r["stage"] == stage
+            and (r["scope"] == "all" or family in r["families"])
         ]
         if len(lessons) > 1:
             text = " ".join(
@@ -121,13 +155,34 @@ class State:
                     *sorted(topics),
                     *sorted(categories),
                     query,
+                    diagnostic,
+                    *(
+                        x["api"] or x["primary"] or x["outcome"]
+                        for x in routes_for_stage
+                    ),
                 ]
             )
             lessons = rank_lessons(text, lessons)
+            linked = {uid for r in routes_for_stage for uid in r["lessons"]}
+            lessons.sort(key=lambda x: x["id"] not in linked)
+        if stage == "planning":
+            lessons = methods.select(
+                lessons, family, routes, history, policy["retrieval_limit"]
+            )
+        lessons = lessons[: policy["retrieval_limit"]]
+        visible = {x["id"] for x in lessons}
+        for rule in routes_for_stage:
+            rule["lessons"] = [uid for uid in rule["lessons"] if uid in visible]
+        learning = self.root / "memory/strategy.json"
+        advice = {}
+        if stage == "planning" and learning.exists():
+            advice = retrieve(read(learning), family, routes)
         return dict(
+            **advice,
             state=self.id,
             stage=stage,
-            lessons=lessons[: policy["retrieval_limit"]],
+            lessons=lessons,
+            review_steps=routes_for_stage,
             observations=[
                 {k: v for k, v in r.items() if k != "facts"}
                 for r in rows[: policy["retrieval_limit"]]
@@ -136,13 +191,41 @@ class State:
         )
 
 
-def freeze(dest, model, previous=None, rows=None, lessons=None, evidence=None):
+def with_profile(source, dest, profile):
+    """Create a distinct short-run state. Never rewrite an evaluated candidate."""
+    source.check()
+    model = source.model if profile in MIXED else MODEL
+    check_profile(profile, model)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        root = Path(tmp) / "state"
+        shutil.copytree(
+            source.root, root, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
+        )
+        policy = read(root / "policy.json")
+        policy.update(model=model, profile=profile, runtime=runtime_config(profile))
+        save(root / "policy.json", policy)
+        identity = c.tree_hash(*(root / name for name in LAYERS))
+        if not dest.exists():
+            root.rename(dest)
+        state = State(dest, identity, model, rounds=source.rounds)
+        state.check()
+        return state
+
+
+def freeze(
+    dest, model, previous=None, rows=None, lessons=None, evidence=None, *, profile=None
+):
     """Build in a temporary sibling and publish exactly one immutable state."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     if previous:
         previous.check()
+        inherited = profile_for(previous)
+        if profile and profile != inherited:
+            raise ValueError("agent profile changed")
+        profile = inherited
     if evidence:
         evidence.check()
+    check_profile(profile, model)
     source = previous.root if previous else PROJECT
     with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
         root = Path(temp) / "state"
@@ -169,12 +252,31 @@ def freeze(dest, model, previous=None, rows=None, lessons=None, evidence=None):
             if evidence or previous
             else [],
         )
-        save(root / "knowledge/lessons.json", lessons or [])
+        if lessons is None:
+            lessons = read(source / "knowledge/lessons.json") if previous else []
+        learned = []
+        if previous:
+            gaps = learning_steps.diagnose((evidence or previous).root, rows or [])
+            learned = learning_steps.compile_routes(root, observations, gaps, lessons)
+            save(root / "knowledge/learned.json", learned)
+            changes = adaptation.update(
+                source, (evidence or previous).root, rows or [], lessons, observations
+            )
+            changes["diagnosis"] = gaps
+            changes["routes"] = [r["key"] for r in learned]
+            save(root / "memory/agent_update.json", changes)
+        save(root / "knowledge/lessons.json", lessons)
         save(root / "memory/observations.json", observations)
-        save(
-            root / "knowledge/experience.json",
-            {stage: [CHECKS[k] for k in kinds] for stage, kinds in focus.items()},
-        )
+        checks = {
+            stage: adaptation.guidance(stage, kinds, observations, CHECKS)
+            for stage, kinds in focus.items()
+        }
+        save(root / "knowledge/experience.json", checks)
+        suspended = adaptation.disputed(root)
+        active = [x for x in lessons if x["id"] not in suspended]
+        report = summarize(observations)
+        if report["measured"]:
+            save(root / "memory/strategy.json", report)
         policy = dict(
             strategy_schema=3,
             model=model,
@@ -183,9 +285,13 @@ def freeze(dest, model, previous=None, rows=None, lessons=None, evidence=None):
             parent=previous.id if previous else None,
             evidence=c.digest(rows or []),
         )
+        if profile:
+            policy["profile"] = profile
+        policy["runtime"] = runtime_config(profile)
         save(root / "policy.json", policy)
         # Replace the prior appendix, leaving method contracts and validators unchanged.
-        for stage, kinds in focus.items():
+        for stage in focus:
+            steps = learning_steps.workflow(stage, focus[stage], learned)
             for path in [
                 root / "prompts" / f"{stage}.md",
                 root
@@ -202,11 +308,34 @@ def freeze(dest, model, previous=None, rows=None, lessons=None, evidence=None):
                 if marker in text:
                     start, rest = text.split(marker, 1)
                     text = start + rest.split("<!-- end generation -->", 1)[1]
-                if kinds:
+                guidance = checks[stage].copy()
+                if path.parent.name == "prompts":
+                    guidance = (
+                        [adaptation.PROMPTS[stage], *steps]
+                        if (guidance or any(x["stage"] == stage for x in active))
+                        else []
+                    )
+                    if any(stage in r["stages"] and r["lessons"] for r in learned):
+                        guidance.append(
+                            "按 generation.review_steps 关联的经验编号核对 lessons 中的适用条件与反证。与源码或 SDK 不符时忽略该建议。"
+                        )
+                elif any(stage in r["stages"] and r["api"] for r in learned):
+                    guidance.append(
+                        "按 generation.review_steps 的匹配符号核查变更行。可从 generation.sdk_locations 定位当前头文件，匹配位置不保证是声明。执行经验检查后逐项核对调用与重载。"
+                    )
+                if (
+                    stage == "planning"
+                    and report["measured"]
+                    and path.parent.name == "prompts"
+                ):
+                    guidance.append(GUIDE)
+                    if any(r.get("method") for r in active):
+                        guidance.append(methods.GUIDE)
+                if guidance:
                     text += (
                         marker
-                        + "\n本代优先复核以下风险，仍须遵守完整扫描和冻结策略。\n"
-                        + "\n".join("- " + CHECKS[k] for k in kinds)
+                        + f"\n仅在 {stage} 阶段按适用条件复核，仍须遵守完整扫描和冻结策略。\n"
+                        + "\n".join("- " + hint for hint in guidance)
                         + "\n<!-- end generation -->"
                     )
                 path.write_text(text)
@@ -221,36 +350,49 @@ def freeze(dest, model, previous=None, rows=None, lessons=None, evidence=None):
 def derive(rows, old):
     """Group whole strategies only. Conflicts suspend a hint, never rewrite an API contract."""
     groups = defaultdict(dict)
-    totals = Counter()
+    totals = defaultdict(set)
     for item in old:
         groups[item["key"]].update(item["facts"])
     for r in rows:
-        if r.get("review", {}).get("unconfirmed"):
+        if r.get("failure_type") == "agent_config" or r.get("review", {}).get(
+            "unconfirmed"
+        ):
             continue
         outcome = "regression_limit" if r["regressions"] else r["outcome"]
         if outcome not in CHECKS:
             continue
-        totals[outcome] += 1
+        totals[outcome].add(r["operator"])
         group = dict(
             family=r["family"],
             pattern=r["pattern"],
             kinds=sorted(r["kinds"]),
-            failure=r.get("diagnostic")
-            if outcome in ("build_failed", "planning_invalid", "implementation_invalid")
+            failure=compiler_key(r.get("diagnostic") or "")
+            if outcome == "build_failed"
             else None,
         )
-        if r.get("optimization") and r.get("error_signature") not in RULES:
+        if group["failure"]:
+            group.update(pattern=None, kinds=[])
+        elif r.get("optimization") and r.get("error_signature") not in RULES:
             opt = r["optimization"]
             group.update(
                 primary=opt["primary"],
                 bottleneck=opt["bottleneck"]["category"],
                 resources=sorted(opt["resources"]),
+                auxiliary=sorted(opt.get("supporting", [])),
             )
         if r.get("error_signature") in RULES:
             group.update(pattern=None, kinds=[], failure=r["error_signature"])
+        if outcome in (
+            "build_failed",
+            "planning_invalid",
+            "implementation_invalid",
+            "precision_failed",
+        ):
+            group["incident"] = outcome
         key = c.digest(group)
         groups[key][r["id"]] = dict(
             **group,
+            **((measured_fact(r) or {}) if "primary" in group else {}),
             operator=r["operator"],
             outcome=outcome,
             delta_pct=[
@@ -287,7 +429,7 @@ def derive(rows, old):
                 **{k: example[k] for k in ("family", "pattern", "kinds", "failure")},
                 **{
                     k: example[k]
-                    for k in ("primary", "bottleneck", "resources")
+                    for k in ("primary", "bottleneck", "resources", "auxiliary")
                     if k in example
                 },
                 check=RULES.get(example["failure"], CHECKS[example["outcome"]])
@@ -296,24 +438,10 @@ def derive(rows, old):
             )
         )
     focus = {}
-    for stage, allowed in [
-        (
-            "planning",
-            (
-                "no_improvement",
-                "regression_limit",
-                "no_strategy",
-                "planning_invalid",
-                "accept",
-            ),
-        ),
-        (
-            "implementation",
-            ("build_failed", "precision_failed", "implementation_invalid"),
-        ),
-        ("compile_fix", ("build_failed",)),
-    ]:
-        focus[stage] = [k for k, n in totals.most_common() if k in allowed and n >= 2][
-            :2
-        ]
+    for stage, allowed in adaptation.STAGE_OUTCOMES.items():
+        focus[stage] = [
+            k
+            for k in sorted(allowed, key=lambda k: -len(totals[k]))
+            if len(totals[k]) >= 2
+        ][:2]
     return output, focus

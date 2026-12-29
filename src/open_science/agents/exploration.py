@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from open_science.agents import runner
 from open_science.ascendc import contract as c
 from open_science.ascendc.patches import diff
 from open_science.core.files import read
@@ -104,26 +105,12 @@ def critique(folder, state, report, trials):
         output = Path(temp) / "answer"
         with log.open("w") as out:
             try:
-                proc = subprocess.run(
-                    [
-                        "codex",
-                        "exec",
-                        "--ephemeral",
-                        "--model",
-                        state.model,
-                        "--sandbox",
-                        "read-only",
-                        "--skip-git-repo-check",
-                        "--json",
-                        "--output-last-message",
-                        str(output),
-                        "-",
-                    ],
-                    input=message,
-                    cwd=temp,
-                    stdout=out,
-                    stderr=subprocess.STDOUT,
-                    text=True,
+                proc = runner.run(
+                    state,
+                    cwd=Path(temp),
+                    message=message,
+                    log=out,
+                    output=output,
                     timeout=120,
                 )
                 answer = (

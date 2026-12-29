@@ -33,10 +33,22 @@ details{white-space:normal}summary{cursor:pointer;white-space:nowrap}details spa
 #empty{padding:65px 20px;text-align:center;color:#71839f}
 @media(max-width:930px){.layout{grid-template-columns:minmax(0,1fr)}#list{min-height:0;height:165px}.stat{padding:0 12px}.tools{display:flex;gap:10px}.tools .bar{margin:0;flex-wrap:nowrap;white-space:nowrap}.brand span{display:none}}
 @media(max-width:640px){#stats{grid-template-columns:repeat(3,1fr);row-gap:15px}.stat:first-child{grid-column:span 2}.num,#numbers .num{font-size:20px}.pad{padding:14px}.tools{flex-wrap:wrap}.tools .bar{width:100%}#numbers{display:grid;grid-template-columns:1fr 1fr;gap:10px}#run{margin-top:15px}h1{font-size:21px}}
+#rates{margin-bottom:18px}
+#rates summary{font-weight:600;color:#2259ad}
+#parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-top:14px}
+#parts b{display:block;font-size:23px;line-height:1.6}
+#rates p{margin-top:12px}
 </style>
 <nav><header><div class="brand"><svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="8" fill="#416cff"/><path d="M6 20L13 11L17 16L24 7M17 7H24V14" fill="none" stroke="white" stroke-width="2.5"/></svg>OpenRSI <span>ASCEND 910B2C</span></div><div id="sync" role="status">读取实验记录中…</div></header></nav>
 <main><div class="bar" id="run"><div class="bar"><h1>算子时延监控</h1><span id="state"></span></div><span id="runname"></span></div>
 <section id="stats"></section>
+<section id="rates" class="box pad" hidden>
+<div class="bar"><h3>Agent RSI · Model RSI　整代评估</h3><small>↑ 越高越好　↓ 越低越好</small></div>
+<div id="parts"></div>
+<details><summary>查看统计口径</summary>
+<p>编译看首次构建，精度看全部代表用例是否通过。修复归入原轮，最终采纳才算优化成功。合法空策略占一轮，配置故障轮次剔除。</p>
+<p>Token 效率按每百万输入和输出 Token 的采纳次数计算，包含失败和修复的消耗。</p>
+</details></section>
 <div class="layout">
 <aside class="box"><div class="tools"><div class="bar"><h3 id="count">算子列表</h3><select id="filter" aria-label="状态筛选"><option value="">全部状态</option><option value="data">有实测候选</option><option value="running">运行中</option><option value="paused">已暂停</option><option value="done">已完成</option><option value="queued">排队中</option><option value="error">异常</option></select></div><input type="search" id="search" placeholder="搜索算子名称" aria-label="搜索算子"></div><div id="list"></div></aside>
 <div><section class="box pad"><div class="bar"><div><h2 id="op"></h2><p id="subtitle"></p></div><select id="mode" aria-label="时延指标"></select></div>
@@ -55,7 +67,27 @@ const label=r=>r.round?'R'+r.round+(r.repair?' 修'+r.repair:''):'初始'
 const metric=(title,value,cls='')=>'<div><small>'+title+'</small><span class="num '+cls+'">'+value+'</span></div>'
 const change=n=>Math.abs(n)<.005?'0.00%':(n>0?'↓ ':'↑ ')+fmt(Math.abs(n))+'%'
 let data,current
+function showRates(rates){
+ $('rates').hidden=!rates
+ if(!rates)return
+ const fields=[
+  ['compile_success_rate','编译成功率 ↑','首次通过'],
+  ['precision_success_rate','精度成功率 ↑','验证通过'],
+  ['optimization_success_rate','优化成功率 ↑','采纳轮数'],
+  ['token_efficiency','Token 效率 ↑','采纳次数']
+ ]
+ $('parts').replaceChildren(...fields.map(([key,title,caption])=>{
+  const item=document.createElement('div'),value=document.createElement('b'),note=document.createElement('small')
+  const {n,total,value:v}=rates[key],token=key==='token_efficiency'
+  value.textContent=!Number.isFinite(v)?'无样本':token?fmt(v):fmt(v*100)+'%'
+  note.textContent=!Number.isFinite(v)?(token?'缺少 Token 记录':'无相关尝试'):token?'次 / 百万 Token':caption+'　'+n+' / '+total
+  item.append(title,value,note)
+  if(token&&total)item.title=n+' 次采纳 / '+total.toLocaleString()+' Token'
+  return item
+ }))
+}
 function render(d){
+ showRates(d.rates)
  const previous=current
  data=d
  const all=d.ops,rows=all.flatMap(o=>o.rows),count=all.reduce((sum,o)=>sum+o.rounds,0),budget=all.length*d.limit

@@ -58,6 +58,10 @@ class Session:
                 raise ValueError("cannot resume with changed run settings")
         elif root.exists():
             raise FileExistsError(f"output already exists: {root}")
+        if not baseline and frozen is None:
+            from open_science.agents.runner import preflight
+
+            preflight(None)
         backend = Live(
             root,
             PROJECT,

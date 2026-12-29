@@ -13,7 +13,7 @@ from open_science.cannbench.catalog import inventory
 
 
 def test_embedded_snapshot():
-    assert PROJECT == Path(__file__).resolve().parents[1]
+    assert PROJECT == Path(__file__).resolve().parents[2]
     result = runtime.doctor(PROJECT)
     assert result["operators"] == 60
     assert result["cases"] == 1200

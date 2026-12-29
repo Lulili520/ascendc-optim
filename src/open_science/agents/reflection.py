@@ -5,6 +5,7 @@ import re
 from open_science.ascendc.contract import digest
 from open_science.core.files import read, save
 
+from . import exposure
 from .search import signature as signature_type
 
 
@@ -164,6 +165,18 @@ def summarize(name, index, a, exp, outcome, artifacts, folder):
         if outcome == "implementation_invalid"
         else "检查本阶段失败记录"
     )
+    if traces := exposure.load(folder, name):
+        row["agent_inputs"] = traces
+        if exp:
+            row["experiment_digest"] = digest(exp)
+        if "compile_fix" in traces and row["cases"]:
+            file = (
+                folder / f"{name}_{a['version'] + 1}" / "strategy/implementation.json"
+            )
+            if file.is_file():
+                attempts = read(file).get("attempts", [])
+                if attempts and attempts[-1].get("kind") == "repair":
+                    row["repair_summary"] = attempts[-1]["summary"][:240]
     if a.get("diagnosis_id"):
         report = read(folder / "bottleneck.json")
         if digest(report) != a["diagnosis_id"] or report["operator"] != name:
@@ -244,7 +257,11 @@ def record_error(session, index, stage, error):
             if stage == "planning"
             else "implementation_failed",
             detail=dict(
-                stage=stage, failure_type=type(error).__name__, reason=str(error)[:1000]
+                stage=stage,
+                failure_type="agent_config"
+                if getattr(error, "category", None) == "agent_config"
+                else type(error).__name__,
+                reason=str(error)[:1000],
             ),
         ),
     )

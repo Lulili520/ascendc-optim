@@ -228,8 +228,54 @@ def single(args):
         raise SystemExit(2)
 
 
+def relearn(args):
+    from open_science.generations.relearn import rebuild
+
+    show(rebuild(args.directory, args.output))
+
+
+def iterate(args):
+    from open_science.generations.controller import iterate
+
+    show(
+        iterate(
+            args.output,
+            args.generation,
+            device(args),
+            args.rounds,
+            dry_run=args.dry_run,
+            profile=args.profile,
+        )
+    )
+
+
+def agent_check(args):
+    from open_science.agents.runner import preflight
+
+    show(preflight(None if args.profile == "codex" else args.profile))
+
+
 def generations(args):
+    from open_science.agents.runner import (
+        LOCAL,
+        MIXED,
+        MODEL,
+        PLANNER,
+        check_profile,
+        default_codex_model,
+        stage_models,
+    )
     from open_science.generations.controller import conduct, design
+    from open_science.generations.schedule import AGENTS_PER_MODEL
+
+    if not args.profile and not args.model:
+        args.profile = PLANNER
+
+    if args.profile and not args.model:
+        args.model = default_codex_model() if args.profile in MIXED else MODEL
+    if args.model == MODEL and not args.profile:
+        args.profile = LOCAL
+    check_profile(args.profile, args.model)
 
     if args.cycles < 1:
         raise ValueError("目标代数必须为正整数")
@@ -240,7 +286,15 @@ def generations(args):
                 plan,
                 diagnostics=args.diagnostics,
                 cycles=args.cycles,
+                agents_per_model=AGENTS_PER_MODEL,
+                model_cycles=args.cycles // AGENTS_PER_MODEL,
+                model_after_generations=list(
+                    range(AGENTS_PER_MODEL, args.cycles + 1, AGENTS_PER_MODEL)
+                ),
                 total_planning_rounds=args.cycles * plan["planning_rounds"],
+                stage_models=stage_models(args.profile, args.model),
+                model=args.model,
+                profile=args.profile,
             )
         )
         return
@@ -248,7 +302,16 @@ def generations(args):
         raise ValueError("运行时必须指定 --output")
     target = device(args)
     target.diagnostics = args.diagnostics
-    show(conduct(args.output, target, args.model, args.cycles, args.recover_from))
+    show(
+        conduct(
+            args.output,
+            target,
+            args.model,
+            args.cycles,
+            args.recover_from,
+            profile=args.profile,
+        )
+    )
 
 
 def verify_all(args):
@@ -264,3 +327,53 @@ def verify_all(args):
             args.operator,
         )
     )
+
+
+def rsi_eval(args):
+    from open_science.generations.benchmark import build
+
+    show(build(args.generation, args.output))
+
+
+def model_predict(args):
+    from open_science.generations.model_eval import predict
+
+    show(predict(args.benchmark, args.split, args.output, args.checkpoint, args.limit))
+
+
+def model_score(args):
+    from open_science.generations.model_eval import compare, score
+
+    if args.output.exists():
+        raise ValueError("请选择新的报告路径")
+    result = score(args.benchmark, args.split, args.answers)
+    if args.reference:
+        result["comparison"] = compare(
+            result, score(args.benchmark, args.split, args.reference)
+        )
+    save(args.output, result)
+    show(result)
+
+
+def model_data(args):
+    from open_science.training.dataset import build
+
+    show(build(args.generations, args.output, args.per_operator))
+
+
+def model_sft(args):
+    from open_science.training.trainer import prepare
+
+    show(prepare(args))
+
+
+def model_review(args):
+    from open_science.training.review import run
+
+    show(run(args.dataset, args.output, args.execute, args.limit))
+
+
+def model_cycle(args):
+    from open_science.training.controller import cycle
+
+    show(cycle(args))

@@ -278,3 +278,20 @@ def compact(payload):
                 for point in ctx["current_best"]["panel"]
             ],
         )
+
+
+def compiler_key(text):
+    """Normalize a diagnostic to an SDK identifier without retaining raw log text."""
+    import re
+
+    known = signature(text)
+    if known in ("tensor_index", "lambda_call"):
+        return known
+    match = re.search(
+        r"(?:no matching (?:member )?function for call to|no member named|"
+        r"call to (?:member function )?|use of undeclared identifier)\s*['`\"]"
+        r"(?:[A-Za-z_]\w*::)*([A-Za-z_]\w{0,63})['`\"]",
+        text,
+        re.ASCII | re.IGNORECASE,
+    )
+    return "api:" + match[1] if match else None

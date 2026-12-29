@@ -1,5 +1,7 @@
 # OpenRSI 算子实验设计 v2
 
+> 仅供复核历史实验。当前协议见 [V3 实验设计](design.md)。
+
 每轮回答三个问题。哪些开销有直接证据？选哪个改动才能区分不同解释？什么结果会让我们放弃它？
 
 ## 一轮如何推进
@@ -15,7 +17,7 @@
 | 验证 | 同源精度、五例时延、最大单例回退 | evidence/、reflection.json |
 | 更新 | 用有证据的结果更新最佳版本并保留反证 | accepted/、下一轮 search |
 
-模型只交付 proposal.json 与非空设计的 planning.json。控制器将结构化证据、前后差异与约束投影到原有设备接口，自动生成 strategy.json 与 prediction.json。策略仍须通过静态校验。控制器对提案计算内容摘要，代末复核提案、预测、测量与结论的一致性。字段见[策略协议](../skills/kernel-strategy/references/proposal.md)。
+模型只交付 proposal.json 与非空设计的 planning.json。控制器将结构化证据、前后差异与约束投影到原有设备接口，自动生成 strategy.json 与 prediction.json。策略仍须通过静态校验。控制器对提案计算内容摘要，代末复核提案、预测、测量与结论的一致性。字段见[策略协议](../../skills/kernel-strategy/references/proposal.md)。
 
 ## 在有限预算中探索
 

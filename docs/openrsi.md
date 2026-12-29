@@ -6,11 +6,11 @@
 
 ## 主控环境
 
-使用 Python 3.11 以上版本和 Git。本机已有 `.venv` 和完整题库时，直接从 `doctor` 开始。首次检出时执行以下命令。设备机先激活 `/data/lu/activate_evokernel.sh`，无卡主控机可以直接使用自己的 Python。
+本机统一使用 Python 3.12。只运行主控时也支持 Python 3.11。需要本地 Qwen 时，在项目根目录执行 [部署脚本](../deploy/README.md) 的 `setup` 即可安装全部依赖，再从恢复题库开始。本机已有 `.venv` 和完整题库时，直接从 `doctor` 开始。首次检出时执行以下命令。设备机先激活 `/data/lu/activate_evokernel.sh`，无卡主控机可以直接使用自己的 Python。
 
 ```bash
-python -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -e .
 .venv/bin/python repositories/restore.py
 ./cannbench.sh doctor
 ./cannbench.sh sources LinearCrossEntropy
@@ -93,8 +93,10 @@ export ASCEND_HOST=npu910
 
 ## 测试
 
+按需选择 `tests/agents/`、`tests/ascendc/`、`tests/experiments/` 或 `tests/interfaces/`。以下命令运行全部离线测试。
+
 ```bash
-.venv/bin/python -m pip install 'pytest>=8,<10'
+.venv/bin/python -m pip install -e '.[test]'
 .venv/bin/python -m pytest -q tests
 ```
 

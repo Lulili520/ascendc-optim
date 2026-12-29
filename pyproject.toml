@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "openrsi-ascendc"
 version = "0.1.0"
@@ -5,7 +9,13 @@ requires-python = ">=3.11"
 dependencies = ["pydantic>=2.10,<3", "typing-extensions>=4.12,<5", "PyYAML>=6,<7"]
 
 [project.optional-dependencies]
+qwen = ["vllm==0.24.0", "transformers==5.27.1"]
+training = ["peft==0.22.0", "accelerate==1.16.0", "transformers==5.27.1"]
 test = ["pytest>=8,<10", "ruff>=0.11,<1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["open_science*"]
 
 [tool.pytest.ini_options]
 cache_dir = ".cache/pytest"

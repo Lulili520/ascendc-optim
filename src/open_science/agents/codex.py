@@ -2,10 +2,10 @@
 
 import json
 import shlex
-import subprocess
 import sys
 from pathlib import Path
 
+from open_science.agents import exposure, runner
 from open_science.agents.search import compact, focus, prevention
 from open_science.ascendc.contract import (
     ROOT,
@@ -70,7 +70,13 @@ def generation_hints(operator, action):
             for x in action.get("reflections", [])[-2:]
             for k in ("diagnostic", "mechanism", "next_check")
         )
-        + str(action.get("experiment", {}).get("kinds", [])),
+        + " "
+        + " ".join(
+            str((action.get("experiment") or {}).get(key, ""))[:900]
+            for key in ("kinds", "changes", "optimization")
+        ),
+        history=action.get("reflections", []),
+        diagnostic=action.get("compiler_diagnostic", ""),
     )
 
 
@@ -253,10 +259,13 @@ def stage_input(operator, action, folder, sdk_roots=()):
             strategy=str(parent / "strategy/strategy.json"),
             planning=str(parent / "strategy/planning.json"),
             implementation=str(child / "strategy/implementation.json"),
+            architecture_profile=profile(read(device)),
             sdk_include_roots=[str(p) for p in sdk_roots],
             knowledge=refs,
             knowledge_route=catalog.route(operator),
         )
+    if state:
+        exposure.attach(root, payload)
     compact(payload)
     path = (
         runs
@@ -287,6 +296,12 @@ def agent(folder, name, action, *, detail=None, sdk_roots=()):
     skill = "kernel-strategy" if stage == "planning" else "kernel-implementation"
     state = action.get("agent_state")
     skill_root = (state.root if state else ROOT) / "skills" / skill
+    if stage == "compile_fix" and detail:
+        diagnostic = next(
+            (line for line in detail.get("log_tail", []) if "error:" in line.lower()),
+            detail.get("reason") or detail.get("message") or "",
+        )
+        action = dict(action, compiler_diagnostic=str(diagnostic)[:1024])
     path, payload = stage_input(name, action, folder, sdk_roots)
     payload["skill"] = str(skill_root / "SKILL.md")
     if detail is not None:
@@ -325,7 +340,19 @@ def agent(folder, name, action, *, detail=None, sdk_roots=()):
                 ]
             )
         ]
+    review = skill_root / "scripts/review_experience.py"
+    if (
+        state
+        and stage != "planning"
+        and review.is_file()
+        and any(r["api"] for r in payload["generation"].get("review_steps", []))
+    ):
+        payload["validation_commands"].insert(
+            0, shlex.join([sys.executable, "-I", str(review), str(path)])
+        )
     save(path, payload)
+    if state:
+        exposure.record(folder, path, payload)
     writable.mkdir(exist_ok=True)
     message = (
         prompt(path, action)
@@ -340,22 +367,8 @@ def agent(folder, name, action, *, detail=None, sdk_roots=()):
         message += " 请根据输入 validation_feedback 重新核验源码并修正方案，补全量化证据，移除无法证明的动作。无确定解时明确提交空策略。"
     log = folder / "optimization_runs" / (stage + ".jsonl")
     with log.open("w") as f:
-        code = subprocess.run(
-            [
-                "codex",
-                "exec",
-                "--ephemeral",
-                "--json",
-                *(["--model", state.model] if state else []),
-                "--sandbox",
-                "workspace-write",
-                "--skip-git-repo-check",
-                "-C",
-                str(writable),
-                message,
-            ],
-            stdout=f,
-            stderr=subprocess.STDOUT,
+        code = runner.run(
+            state, cwd=writable, message=message, log=f, stage=(action, payload, path)
         ).returncode
     tokens = calls = 0
     for line in log.read_text(errors="replace").splitlines():
@@ -368,6 +381,11 @@ def agent(folder, name, action, *, detail=None, sdk_roots=()):
             calls += 1
             tokens += usage.get("input_tokens", 0) + usage.get("output_tokens", 0)
     used = ResourceUsage(tokens=tokens, llm_calls=calls)
+    target = Path(
+        payload["output"] if stage == "planning" else payload["implementation"]
+    )
+    if code or not calls or not target.is_file() or not target.stat().st_size:
+        runner.raise_if_config(log, stage, used)
     if code or not calls:
         raise ComponentError(f"Codex {stage} failed, see {log}", usage=used)
     return used

@@ -15,15 +15,18 @@ from open_science.core.contracts import Patch
 from open_science.core.files import read, save
 from open_science.knowledge.collect import extract
 
+from .learning import calibration
+from .scorecard import archived_rates
 
-def audit(root, name, state, inherit):
+
+def audit(root, name, state, inherit, *, readonly=False):
     s = read(root / "summary.json")
     pin = read(root / "pinned.json")
     if not (
         s["mode"] == "real"
         and s["operator"] == name
         and s["reason"] in ("fixed_rounds", "implementation_blocked")
-        and s["planning_rounds"] == c.PLANNING_ROUNDS
+        and s["planning_rounds"] == state.rounds
         and s["agent_state"] == pin["agent_state"] == state.id
         and pin["inherited"] == (c.digest(inherit) if inherit else None)
         and s["cases"] == [i["case"] for i in panel.targets(panel.resolve(name))]
@@ -153,7 +156,7 @@ def audit(root, name, state, inherit):
                     next_check=row.get("next_check"),
                 )
             )
-    if measured or sum(not r["repair"] for r in rows) != c.PLANNING_ROUNDS:
+    if measured or sum(not r["repair"] for r in rows) != state.rounds:
         raise ValueError("incomplete reflections")
     carry = dict(
         patch=patch.model_dump(mode="json"),
@@ -162,7 +165,11 @@ def audit(root, name, state, inherit):
     )
     if memory:
         carry["memory"] = memory
-    save(root / "winner.json", carry)
+    if readonly:
+        if read(root / "winner.json") != carry:
+            raise ValueError("winner archive changed")
+    else:
+        save(root / "winner.json", carry)
     return dict(
         rows=rows,
         baseline=s["baseline_us"],
@@ -234,7 +241,18 @@ def metrics(results):
             tally["rounds"] += int(not row["repair"])
             tally["measured"] += int(bool(row["cases"]))
             tally["accepted"] += int(row["outcome"] == "accept")
+    forecasts = calibration(x for r in rows for x in r.get("cases", []))
+    slowdowns = sum(
+        counts_by_result.get("slower", 0)
+        for counts_by_result in forecasts["matrix"].values()
+    )
     return dict(
+        prediction_calibration=forecasts,
+        slowdown_miss_rate=ratio(forecasts["missed_slowdowns"], slowdowns),
+        regression_rate=ratio(
+            sum(bool(r["regressions"]) for r in rows),
+            sum(bool(r["cases"]) for r in rows),
+        ),
         planning_hint_exposure=exposure,
         critic_tokens=sum(r.get("critic_tokens", 0) for r in planned),
         critic_advice_rounds=sum(bool(r.get("critic_used")) for r in planned),
@@ -322,40 +340,24 @@ def retrospective(results, previous, reference=None):
     cumulative = statistics.geometric_mean(
         v["cumulative_speedup"] for v in operators.values()
     )
-    thresholds = {}
-    checks = {}
-    deltas = {}
-    if previous:
-        before = previous["metrics"]
-        deltas = {
-            key: current[key] - before[key]
-            for key in (
-                "tokens_per_round",
-                "operators_improved",
-                "measured_round_rate",
-                "empty_rate",
-                "acceptance_per_measurement",
-                "prediction_accuracy",
-                "repeated_errors",
-            )
-            if current.get(key) is not None and before.get(key) is not None
-        }
-        # Compare rates against the retained agent. Kernel lineage still follows the last generation.
-        before = (reference or previous)["metrics"]
-        # A single lucky improvement must not promote an otherwise idle planner.
-        thresholds = dict(
-            measured_round_rate=max(0.25, (before.get("measured_round_rate") or 0) / 2),
-            operators_improved=min(
-                current["operators"],
-                max(2, math.ceil(before["operators_improved"] / 4)),
-            ),
+    shared = archived_rates(
+        dict(
+            metrics=current,
+            reflections=[r for result in results.values() for r in result["rows"]],
         )
-        checks = dict(faster=current["speedup"] > 1)
-        for key, floor in thresholds.items():
-            checks[key] = (current[key] or 0) >= floor
-        for key in ("first_compile_rate", "precision_rate"):
-            old, new = before.get(key), current.get(key)
-            checks[key] = old is None or (new is not None and new >= old)
+    )
+    current.update({key: rate["value"] for key, rate in shared.items()})
+    thresholds, checks, deltas = {}, {}, {}
+    if previous:
+        for key in shared:
+            new = current[key]
+            old = previous["metrics"].get(key)
+            if new is not None and old is not None:
+                deltas[key] = new - old
+            target = thresholds[key] = (reference or previous)["metrics"].get(key)
+            if target is None and key != "optimization_success_rate":
+                continue
+            checks[key] = new is not None and target is not None and new >= target
     return dict(
         mode="inherited_kernels",
         changes_from_previous=deltas,

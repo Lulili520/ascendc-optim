@@ -1,6 +1,7 @@
 /kernel/
 /kernel_workspace/
 __pycache__/
+/src/*.egg-info/
 *.py[cod]
 
 # Local CANNBench credentials
@@ -16,6 +17,7 @@ __pycache__/
 /memory/*
 !/memory/README.md
 !/memory/checks.json
+!/memory/v4_methods.json
 
 # Historical development patch superseded by the integrated device code
 /ports/910b2c/device.patch

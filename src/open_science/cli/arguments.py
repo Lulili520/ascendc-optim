@@ -46,14 +46,35 @@ def parse_args(argv=None):
         return p
 
     p = command(
-        "双层 RSI",
+        "三层 RSI",
+        "iterate",
+        "使用已冻结候选和最佳源码执行独立短批次",
+        commands.iterate,
+    )
+    add_device(p)
+    p.add_argument("generation", type=Path)
+    p.add_argument(
+        "--profile",
+        choices=["glm54-planning", "qwen38-planning", "qwen38"],
+        help="glm54-planning 和 qwen38-planning 仅用于规划，qwen38 全阶段本地",
+    )
+    p.add_argument("--rounds", type=int, required=True)
+    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--dry-run", action="store_true")
+    p = command(
+        "三层 RSI",
         "generations",
-        "60 个算子各 10 轮，全部完成后评估本代并生成下一代 Agent",
+        "每题 5 轮后更新 Agent，每两代自动审核样本并按条件训练 LoRA",
         commands.generations,
     )
     add_device(p)
     p.add_argument("--output", type=Path)
     p.add_argument("--model", help="冻结 Codex 使用的模型名")
+    p.add_argument(
+        "--profile",
+        choices=["glm54-planning", "qwen38-planning", "qwen38"],
+        help="glm54-planning 和 qwen38-planning 仅用于规划，qwen38 全阶段本地",
+    )
     p.add_argument(
         "--recover-from", type=Path, help="复用兼容实验中因 SDK 中断的初始规划"
     )
@@ -62,9 +83,118 @@ def parse_args(argv=None):
         action="store_true",
         help="每个算子首个完成计时的候选另采最慢父例的流水数据",
     )
-    p.add_argument("--cycles", default=1, type=int, help="目标累计代数，默认 1")
+    p.add_argument(
+        "--cycles",
+        default=2,
+        type=int,
+        help="累计 Agent 代数，默认 2 代触发 1 次 Model RSI",
+    )
     p.add_argument("--dry-run", action="store_true", help="只预览任务规模和设备绑定")
+    p = command(
+        "三层 RSI",
+        "agent-check",
+        "核验模型配置和统一低权限执行环境，不启动优化",
+        commands.agent_check,
+    )
+    p.add_argument(
+        "--profile",
+        choices=["codex", "glm54-planning", "qwen38-planning", "qwen38"],
+        default="codex",
+    )
+    p = command(
+        "Model RSI",
+        "model-data",
+        "从完整真机代次构建策略 SFT 样本",
+        commands.model_data,
+    )
+    p.add_argument("generations", type=Path, nargs="+")
+    p.add_argument("--output", type=Path, required=True)
+    p.add_argument(
+        "--per-operator", type=int, default=6, help="每题最多采用的训练案例数"
+    )
+    from open_science.training.state import BASE
+
+    p = command(
+        "Model RSI",
+        "model-review",
+        "预览教师纠错和独立审核，--execute 才调用 Codex",
+        commands.model_review,
+    )
+    p.add_argument("dataset", type=Path)
+    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--execute", action="store_true")
+    p.add_argument("--limit", type=int)
+    for name, description, handler in [
+        (
+            "model-sft",
+            "检查策略训练数据和分词，显式 --train 才训练 LoRA",
+            commands.model_sft,
+        ),
+        (
+            "model-cycle",
+            "汇总完整代次并按新增样本量调度审核和训练",
+            commands.model_cycle,
+        ),
+    ]:
+        p = command("Model RSI", name, description, handler)
+        if name == "model-cycle":
+            p.add_argument("generations", type=Path, nargs="+")
+            p.add_argument("--work", type=Path, required=True)
+            p.add_argument(
+                "--execute", action="store_true", help="显式允许 Codex 纠错和审核"
+            )
+            p.add_argument("--limit", type=int, help="本次最多新增审核条数")
+            p.add_argument("--per-operator", type=int, default=6)
+        else:
+            p.add_argument("dataset", type=Path)
+        p.add_argument(
+            "--min-new", type=int, default=32 if name == "model-cycle" else 1
+        )
+        p.add_argument("--save-every", type=int, default=10)
+        p.add_argument("--resume", action="store_true")
+        p.add_argument("--base", type=Path, default=BASE)
+        p.add_argument("--parent", type=Path, help="从已冻结的 LoRA 候选继续学习")
+        p.add_argument("--output", type=Path)
+        p.add_argument("--epochs", type=int, default=1)
+        p.add_argument("--max-length", type=int, default=32768)
+        p.add_argument("--lr", type=float, default=5e-5)
+        p.add_argument("--accumulate", type=int, default=8)
+        p.add_argument("--seed", type=int, default=42)
+        mode = p.add_mutually_exclusive_group()
+        mode.add_argument("--train", action="store_true")
+        mode.add_argument("--dry-run", action="store_true")
+    p = command(
+        "RSI 评估",
+        "rsi-eval",
+        "核验完整归档，生成 Agent 报告与模型盲测集",
+        commands.rsi_eval,
+    )
+    p.add_argument("generation", type=Path)
+    p.add_argument("--output", type=Path, required=True)
+    for name, desc, handler in [
+        (
+            "model-predict",
+            "使用本地 Qwen 对固定题集作答，可断点续跑",
+            commands.model_predict,
+        ),
+        ("model-score", "独立评分，可与同题基线比较", commands.model_score),
+    ]:
+        p = command("RSI 评估", name, desc, handler)
+        p.add_argument("benchmark", type=Path)
+        p.add_argument("--split", choices=["validation", "test"], default="validation")
+        p.add_argument("--output", type=Path, required=True)
+        if name == "model-predict":
+            p.add_argument("--checkpoint", required=True)
+            p.add_argument("--limit", type=int, help="本次最多新增的答案数")
+        else:
+            p.add_argument("--answers", type=Path, required=True)
+            p.add_argument("--reference", type=Path, help="同题参考模型的答案文件")
     offline = "题库与离线检查"
+    p = command(
+        offline, "relearn", "离线核验完整首代并在新目录重建候选 Agent", commands.relearn
+    )
+    p.add_argument("directory", type=Path)
+    p.add_argument("--output", type=Path, required=True)
     command(offline, "doctor", "校验题库、四个技能和设备运行包", commands.doctor)
     add_source(
         command(offline, "list", "列出算子、基线和待核查问题", commands.list_operators)

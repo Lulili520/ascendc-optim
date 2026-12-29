@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from runpy import run_path
 
-dashboard = run_path(str(Path(__file__).parents[1] / "dashboard/latency_report.py"))
+dashboard = run_path(str(Path(__file__).parents[2] / "dashboard/latency_report.py"))
 snapshot = dashboard["snapshot"]
 
 
@@ -173,3 +173,32 @@ def test_external_binding_requires_public_view(tmp_path):
 
     with pytest.raises(ValueError, match="public-view"):
         dashboard["serve"](tmp_path, 0, expose=True)
+
+
+def test_completed_generation_rates(tmp_path):
+    root = tmp_path / "generation_000"
+    put(root / "operators/progress.json", {})
+    put(
+        root / "analysis.json",
+        {
+            "reflections": [
+                dict(
+                    operator="Exp",
+                    repair=0,
+                    outcome="build_failed",
+                    diagnostic="private",
+                ),
+                dict(operator="Exp", repair=1, outcome="accept"),
+            ]
+        },
+    )
+    assert snapshot(root)["rates"] is None
+    put(root / "decision.json", {})
+    data = snapshot(root)
+    data["rates"]["optimization_success_rate"]["note"] = "private"
+    public = dashboard["public_view"](data)
+    assert "private" not in json.dumps(public)
+    assert public["rates"]["optimization_success_rate"]["value"] == 1
+    assert public["rates"]["compile_success_rate"]["value"] == 0
+    assert public["rates"]["precision_success_rate"]["value"] == 1
+    assert public["rates"]["token_efficiency"]["value"] is None

@@ -80,9 +80,9 @@ def test_branch_replays_kernel_only(tmp_path):
 
 
 def test_critic_once_on_current_parent(monkeypatch, tmp_path):
-    def mock(cmd, **kw):
-        assert "read-only" in cmd and '"0": -10' in kw["input"]
-        kw["stdout"].write(
+    def mock(agent_state, **kw):
+        assert "stage" not in kw and '"0": -10' in kw["message"]
+        kw["log"].write(
             json.dumps(
                 dict(
                     type="turn.completed", usage=dict(input_tokens=10, output_tokens=3)
@@ -90,12 +90,10 @@ def test_critic_once_on_current_parent(monkeypatch, tmp_path):
             )
             + "\n"
         )
-        from pathlib import Path
-
-        Path(cmd[cmd.index("--output-last-message") + 1]).write_text("复核分块")
+        kw["output"].write_text("复核分块")
         return SimpleNamespace(returncode=0)
 
-    monkeypatch.setattr(ex.subprocess, "run", mock)
+    monkeypatch.setattr(ex.runner, "run", mock)
     state = SimpleNamespace(model="mock", root=PROJECT)
     session = SimpleNamespace(agent_state=state, fixed=True)
     facts = dict(

@@ -4,6 +4,22 @@
 
 这个项目用 OpenRSI 管理实验。每轮迭代的对象是一个算子的实现。Agent 可以提出策略并修改候选源码，评测代码、原版源码、Golden 和接受规则保持固定。代际控制器依据反思生成候选 Agent 的方法与经验快照，评测通过后切换版本，模型权重保持固定。
 
+## 源码目录
+
+```text
+src/open_science/
+├── cli/          命令、参数和终端输出
+├── cannbench/    题库、公开用例与基线来源
+├── generations/  快照、代际调度、经验归纳与整代评估
+├── experiments/  单题、批量、对照实验和停止条件
+├── agents/       规划、实施与版本选择
+├── knowledge/    加载领域知识、筛选条目和管理经验
+├── ascendc/      补丁约束、设备运行和测量复核
+├── reporting/    实验摘要、最佳补丁与证据汇总
+├── core/         数据契约、指标和组件接口
+└── engine/       轮次、预算、状态存储和恢复
+```
+
 ## 一次实验怎么走
 
 以 `./cannbench.sh run Exp --output runs/exp` 为例。主控机运行实验引擎和 Codex，设备机运行编译与测量。两者可以在同一台昇腾主机上。
@@ -16,7 +32,7 @@ flowchart TD
     D -->|有策略| E[Exec 在子版本生成补丁]
     E --> F[同卡复用编译，五例精度通过后计时]
     F -->|验证通过| G[主控核对证据并由 Evolve 比较时延]
-    G -->|综合提速且单例退化不超过 5% 时更新| J{完成 10 轮或预算耗尽？}
+    G -->|综合提速且单例退化不超过 5% 时更新| J{达到规划轮数或预算耗尽？}
     F -->|编译失败且可修复| E
     F -->|精度失败或修复用尽| J
     D -->|无策略| J
@@ -59,7 +75,7 @@ flowchart TD
 
 - [patches.py](../src/open_science/ascendc/patches.py) 将 `op_plugin/` 映射为只读的 `op_host/`。补丁只允许修改子版本中已有的 `op_kernel/` 源文件。提交给设备前要能在干净的原始副本上重放。
 - [contract.py](../src/open_science/ascendc/contract.py) 定义共享的测量协议和时延比较规则。通过精度验证后，先按调用汇总所有 Kernel 时延，再取 5 次调用的中位数。五例配对后要求综合提速，单例时延增幅不得超过 5%。
-- [workflow.py](../src/open_science/experiments/workflow.py) 只读取状态和执行回执。基线后固定进行 10 轮规划。每轮可修复编译错误 3 次，修复不额外计入规划轮数。设备验证共用 `kernel_workspace/device_validation.lock`。
+- [workflow.py](../src/open_science/experiments/workflow.py) 只读取状态和执行回执。基线后，正式代际每题 5 轮，独立单题和批量默认 10 轮。每轮可修复编译错误 3 次，修复不额外计入规划轮数。设备验证共用 `kernel_workspace/device_validation.lock`。
 - [runtime.py](../src/open_science/ascendc/runtime.py) 按清单构建设备包。规划、模型访问、实验数据库和报告都留在主控机。切换主控或设备代码后，已有实验仍要求原代码指纹。远端部署请使用独立的新目录，详见[设备连接](openrsi.md#设备连接)。
 
 ## 线上评测与本地实验
@@ -75,7 +91,8 @@ flowchart TD
 | [skills/](../skills/)、[knowledge/](../knowledge/) | 规划、实施、精度、时延契约和架构知识 | 与代码共同维护，修改后重新验证 |
 | `runs/` 或 `--output` 指定目录 | 主控计划、实验状态、补丁、报告 | 需要恢复或追溯时保留 |
 | `kernel_workspace/` | 设备版本和测量记录 | 保留设备证据和已有工作区 |
-| `.venv/` | 启动脚本优先使用的主控 Python 环境 | 可按依赖清单重建，运行中保留 |
+| `.venv/` | 主控、测试、看板与本地 Qwen 共用的 Python 环境 | 依赖由 `pyproject.toml` 声明，运行中保留 |
+| [deploy/](../deploy/README.md) | 可选的本地 Qwen 服务入口 | 运行目录默认为项目外的 `../services/qwen38/`，可用 `QWEN_HOME` 指定 |
 | `.cache/pytest/`、`.cache/ruff/` | 单元测试和代码检查缓存 | 随工具自动生成，可清理 |
 
 查一次实验先看 `summary.json` 的 `reason`、`baseline_us`、`best_us` 和 `history`。要解释某个决定，查看 `plans/` 的冻结策略、`attempts/` 的实施记录、`receipts/` 的操作请求和 `evidence/` 的设备回执。要继续实验，保留整个目录，尤其是 `task.json`、`pinned.json` 和 `rsi/state.sqlite`。只有 `best.json` 和 `best.patch` 无法恢复完整进度。

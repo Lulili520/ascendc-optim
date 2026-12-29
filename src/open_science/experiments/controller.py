@@ -60,7 +60,9 @@ def assemble(backend, settings):
             name=settings.controller,
             config_digest=settings.content_digest(),
             controller=AscendWorkflow(
-                rounds=PLANNING_ROUNDS,
+                rounds=getattr(
+                    getattr(backend, "agent_state", None), "rounds", PLANNING_ROUNDS
+                ),
                 max_repairs=MAX_COMPILE_REPAIRS,
                 verify=getattr(backend, "frozen", None) is not None,
             ),

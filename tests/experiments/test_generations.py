@@ -19,9 +19,9 @@ from open_science.generations.state import freeze
 
 def test_generation_layout():
     layout = gen.design()
-    assert layout["planning_rounds"] == 600 and layout["comparison_rounds"] == 0
+    assert layout["planning_rounds"] == 300 and layout["comparison_rounds"] == 0
     assert layout["physical_cards"] == [6, 13, 14, 15]
-    assert layout["rounds"] == 10
+    assert layout["rounds"] == 5
 
 
 def test_state_conflict(tmp_path):
@@ -79,6 +79,27 @@ def test_retrospective():
     second = retrospective({"a": result(8, 5)}, first)
     assert second["accept"] and second["cumulative_speedup"] == 2
     assert second["metrics"]["speedup"] == 1.6
+    expensive = dict(result(8, 5), tokens=2)
+    assert retrospective({"a": expensive}, first)["failed_checks"] == [
+        "token_efficiency"
+    ]
+    reference = dict(first, metrics=dict(first["metrics"], repeated_failure_rate=0))
+    trial = result(8, 8)
+    trial["rows"][0].update(
+        outcome="build_failed",
+        cases=[],
+        error_signature="tensor_index",
+        agent_inputs={"implementation": {"signatures": ["tensor_index"]}},
+    )
+    # An older reference may include retired metrics.
+    decision = retrospective({"a": trial}, reference)
+    assert set(decision["checks"]) == {
+        "compile_success_rate",
+        "precision_success_rate",
+        "optimization_success_rate",
+        "token_efficiency",
+    }
+    assert "compile_success_rate" in decision["failed_checks"]
     assert not retrospective({"a": result(8, 8)}, first)["accept"]
     with pytest.raises(ValueError):
         retrospective({"a": result(10, 5)}, first)
@@ -107,14 +128,16 @@ def test_examples_cover_every_operator():
 
 
 def test_agent_rollback_and_resume(monkeypatch, tmp_path):
+    monkeypatch.setattr(gen, "preflight", lambda profile: None)
     calls = []
 
     def simulate(root, names, device, state, prior=None):
+        assert state.rounds == 5
         calls.append((root, state.id, prior))
         for name in names:
             save(root / name / "complete.json", dict(winner="winner"))
         assert root.name == "operators" and len(names) == 60
-        start, best = [(10, 9), (9, 9), (9, 8)][len(calls) - 1]
+        start, best = [(10, 9), (9, 9), (9, 8), (8, 7)][len(calls) - 1]
         return {
             name: dict(
                 run=name,
@@ -139,16 +162,31 @@ def test_agent_rollback_and_resume(monkeypatch, tmp_path):
                         regressions=[],
                         prediction_hits=0,
                     )
-                    for i in range(10)
+                    for i in range(state.rounds)
                 ],
             )
             for name in names
         }
 
     monkeypatch.setattr(gen, "batch", simulate)
+    model_calls = []
+
+    def run_cycle(cmd, **kwargs):
+        model_calls.append(cmd)
+        assert len(calls) in (2, 4)
+        assert [Path(x).name for x in cmd[4:6]] == [
+            f"generation_{i:03d}" for i in range(len(calls) - 2, len(calls))
+        ]
+        assert "--train" in cmd and "--execute" in cmd
+        save(
+            Path(cmd[cmd.index("--work") + 1]) / "progress.json",
+            dict(training=dict(mode="waiting_for_data")),
+        )
+
+    monkeypatch.setattr(gen.schedule.subprocess, "run", run_cycle)
 
     def proposal(root, state, rows):
-        assert len(rows) == 600 and len({r["operator"] for r in rows}) == 60
+        assert len(rows) == 300 and len({r["operator"] for r in rows}) == 60
         assert (root / "assessment.json").exists()
         return []
 
@@ -161,7 +199,9 @@ def test_agent_rollback_and_resume(monkeypatch, tmp_path):
     assert gen.conduct(root, device, "test", 1) == s and len(calls) == 1
     with pytest.raises(ValueError):
         gen.conduct(root, device, "changed", 1)
+    assert not model_calls
     second = gen.conduct(root, device, "test", 2)
+    assert second["model_cycles"][0]["status"] == "waiting_for_data"
     assert len(calls) == 2 and calls[1][2] == root / "generation_000/operators"
     assert second["evaluated"] == s["next_candidate"] and second["state"] == s["state"]
     assert not read(root / "generation_001/assessment.json")["accept"]
@@ -169,6 +209,14 @@ def test_agent_rollback_and_resume(monkeypatch, tmp_path):
     assert third["state"] == second["next_candidate"] == calls[2][1]
     assert read(root / "generation_002/assessment.json")["accept"]
     assert gen.conduct(root, device, "test", 3) == third and len(calls) == 3
+    assert len(model_calls) == 1
+    fourth = gen.conduct(root, device, "test", 4)
+    assert len(model_calls) == 2 and len(fourth["model_cycles"]) == 2
+    assert len(calls) == 4
+    monkeypatch.setattr(
+        gen, "preflight", lambda profile: pytest.fail("unnecessary inference preflight")
+    )
+    assert gen.conduct(root, device, "test", 4) == fourth and len(model_calls) == 2
 
 
 def write_proposal(dest, skip):
@@ -279,14 +327,11 @@ def test_inherit_patch_and_all_receipts(tmp_path, monkeypatch):
     state = freeze(tmp_path / "state", "test")
     monkeypatch.setattr(workspace, "strategy_ok", lambda p: True)
     monkeypatch.setattr(workspace, "implementation_ok", lambda a, b: True)
-    real = codex.subprocess.run
 
-    def simulated(argv, **kwargs):
-        if argv[0] != "codex":
-            return real(argv, **kwargs)
-        assert argv[argv.index("--model") + 1] == "test"
-        dest = Path(argv[argv.index("-C") + 1])
-        kwargs["stdout"].write('{"type":"turn.completed","usage":{"input_tokens":1}}\n')
+    def simulated(agent_state, *, cwd, log, **kwargs):
+        assert agent_state.model == "test"
+        dest = cwd
+        log.write('{"type":"turn.completed","usage":{"input_tokens":1}}\n')
         if dest.name == "strategy":
             payload = read(next(dest.parent.parent.rglob("*.planning.input.json")))
             assert payload["generation"]["state"] == state.id
@@ -302,7 +347,7 @@ def test_inherit_patch_and_all_receipts(tmp_path, monkeypatch):
             file.write_bytes(file.read_bytes() + b"\n")
         return SimpleNamespace(returncode=0)
 
-    monkeypatch.setattr(codex.subprocess, "run", simulated)
+    monkeypatch.setattr(codex.runner, "run", simulated)
     first = gen.execute_one(tmp_path / "A", "Exp", device, state, None)
     assert first["best"] == 1 and first["rows"][0]["prediction_hits"] == 5
     assert first["rows"][0]["optimization"]["primary"] == "fusion"
@@ -353,16 +398,14 @@ def test_evolution_evidence_and_recovery(tmp_path, monkeypatch):
         replaces="",
     )
 
-    def fake(argv, **kw):
-        assert "read-only" in argv and kw["cwd"]
-        save(
-            Path(argv[argv.index("--output-last-message") + 1]), dict(lessons=[lesson])
-        )
+    def fake(agent_state, *, cwd, output, **kw):
+        assert cwd and "stage" not in kw
+        save(output, dict(lessons=[lesson]))
 
-    monkeypatch.setattr(evolution.subprocess, "run", fake)
+    monkeypatch.setattr(evolution.runner, "run", fake)
     result = evolution.propose(tmp_path, state, rows)
     monkeypatch.setattr(
-        evolution.subprocess, "run", lambda *a, **kw: pytest.fail("duplicate proposal")
+        evolution.runner, "run", lambda *a, **kw: pytest.fail("duplicate proposal")
     )
     assert result[0]["support"] == 2
     with pytest.raises(ValueError):
@@ -575,9 +618,12 @@ def test_sparse_candidate_and_stratification():
     assert {x["outcome"] for x in sample} == {"accept", "no_strategy", "no_improvement"}
     verdict = retrospective(batch(90, True), retrospective(good, None))
     assert not verdict["accept"]
-    assert set(verdict["failed_checks"]) == {
-        "measured_round_rate",
-        "operators_improved",
+    assert verdict["failed_checks"] == ["optimization_success_rate", "token_efficiency"]
+    assert set(verdict["checks"]) == {
+        "optimization_success_rate",
+        "compile_success_rate",
+        "precision_success_rate",
+        "token_efficiency",
     }
 
 
@@ -649,3 +695,25 @@ def check_final_cases(root, carry):
             record["source_fingerprint"] if baseline else carry["fingerprint"],
         )
         assert a == 1 and (b == 1 if baseline else b > 1)
+
+
+def test_short_iteration_budget_and_resume(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from open_science.core.cost import ResourceUsage
+
+    state = replace(freeze(tmp_path / "state", "test"), rounds=3)
+    device = Offline(tmp_path)
+    path = tmp_path / "batch" / "Exp"
+
+    def planner(folder, name, action):
+        write_proposal(action["project"] / "strategy", True)
+        return ResourceUsage(tokens=7, llm_calls=1)
+
+    monkeypatch.setattr("open_science.agents.idea.agent", planner)
+    result = gen.execute_one(path, "Exp", device, state, None)
+    assert len(result["rows"]) == 3 and result["tokens"] == 21
+    assert read(path / "summary.json")["reason"] == "fixed_rounds"
+    assert gen.execute_one(path, "Exp", device, state, None) == result
+    with pytest.raises(ValueError, match="incomplete"):
+        gen.execute_one(path, "Exp", device, replace(state, rounds=10), None)

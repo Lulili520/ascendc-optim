@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="626" viewBox="0 0 1440 626" role="img" aria-labelledby="figtitle figdesc">
+<title id="figtitle">OpenRSI 双层反馈流程</title>
+<desc id="figdesc">上层为算子优化，下层为跨算子经验进化。</desc>
+<style>
+.rsi text{font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif}
+.rsi .ser{font-family:Georgia,"Noto Serif CJK SC","Songti SC",serif}
+.rsi .cell:hover{stroke:#122137;stroke-width:2}
+</style><defs>
+<marker id="arrow0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#142e43"/></marker>
+<marker id="arrow1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#007568"/></marker>
+<marker id="arrow2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#4053a0"/></marker>
+<marker id="arrow3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#a05018"/></marker>
+<marker id="arrow4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#486175"/></marker>
+</defs><g class="rsi">
+<rect x="0" y="0" width="1440" height="626" rx="0" fill="#fff" stroke="none" stroke-width="1.4"/>
+<rect x="12" y="10" width="1416" height="604" rx="16" fill="#f5f6fc" stroke="#c3cbe4" stroke-width="1.4"/>
+<rect x="48" y="23" width="1345" height="333" rx="13" fill="#f0f9f6" stroke="#a0cbc1" stroke-width="1.4"/>
+<rect x="65" y="41" width="34" height="32" rx="5" fill="#007568" stroke="none" stroke-width="1.4"/>
+<text x="82" y="64" font-size="20" fill="#fff" font-weight="700" text-anchor="middle" class="ser">a</text>
+<text x="114" y="65" font-size="24" fill="#007568" font-weight="700" text-anchor="start" class="ser">算子优化</text>
+<text x="230" y="64" font-size="19" fill="#007568" font-weight="600" text-anchor="start" class="ser">Kernel RSI</text>
+<text x="1370" y="64" font-size="17" fill="#007568" font-weight="500" text-anchor="end" class="txt">每题 10 轮    /    每轮至多 1 个主假设    /    5 个固定用例</text>
+<rect x="65" y="383" width="34" height="32" rx="5" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<text x="82" y="406" font-size="20" fill="#fff" font-weight="700" text-anchor="middle" class="ser">b</text>
+<text x="114" y="407" font-size="24" fill="#4053a0" font-weight="700" text-anchor="start" class="ser">经验进化</text>
+<text x="230" y="406" font-size="19" fill="#4053a0" font-weight="600" text-anchor="start" class="ser">Agent RSI</text>
+<text x="1370" y="406" font-size="17" fill="#4053a0" font-weight="500" text-anchor="end" class="txt"></text>
+<path d="M222 156L310 156" stroke="#142e43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow0)" />
+<path d="M442 156L538 156" stroke="#142e43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow0)" />
+<path d="M666 156L765 156" stroke="#142e43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow0)" />
+<path d="M903 156L962 156" stroke="#142e43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow0)" />
+<rect x="120" y="110" width="83" height="64" rx="7" fill="#d0eae4" stroke="#007568" stroke-width="1.4"/>
+<rect x="112" y="118" width="83" height="64" rx="7" fill="#def1ec" stroke="#007568" stroke-width="1.4"/>
+<rect x="104" y="126" width="83" height="64" rx="7" fill="#fff" stroke="#007568" stroke-width="1.4"/>
+<g transform="translate(146 158)">
+<path d="M-13 -12L-26 0 -13 12M13 -12L26 0 13 12M5 -18L-5 18" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+</g>
+<text x="154" y="225" font-size="21" fill="#142e43" font-weight="700" text-anchor="middle" class="txt">瓶颈分析</text>
+<text x="154" y="254" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">最佳源码与历史时延</text>
+<path d="M349 156H371Q383 156 383 143V132Q383 121 395 121H414 M371 156H414" stroke="#486175" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 6"/>
+<path d="M349 156H371Q383 156 383 169V176Q383 187 395 187H415" stroke="#007568" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="343" cy="156" r="10" fill="#007568" stroke="none" stroke-width="2"/>
+<circle cx="418" cy="121" r="6" fill="#fff" stroke="#486175" stroke-width="2"/>
+<circle cx="418" cy="156" r="6" fill="#fff" stroke="#486175" stroke-width="2"/>
+<circle cx="418" cy="187" r="10" fill="#007568" stroke="none" stroke-width="2"/>
+<path d="M413 187l4 4 7 -9" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="380" y="225" font-size="21" fill="#142e43" font-weight="700" text-anchor="middle" class="txt">策略规划</text>
+<text x="380" y="254" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">选择假设 → 逐例预测</text>
+<rect x="554" y="118" width="96" height="76" rx="7" fill="#fff" stroke="#007568" stroke-width="1.4"/>
+<rect x="558" y="123" width="88" height="17" rx="2" fill="#edf3f6" stroke="none" stroke-width="1.4"/>
+<rect x="558" y="145" width="88" height="18" rx="2" fill="#fcece1" stroke="none" stroke-width="1.4"/>
+<rect x="558" y="167" width="88" height="21" rx="2" fill="#d7efe6" stroke="none" stroke-width="1.4"/>
+<path d="M583 132L621 132" stroke="#486175" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M583 154L636 154" stroke="#a05018" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M583 177L614 177" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M565 154H575" stroke="#a05018" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M565 177H575M570 172V182" stroke="#007568" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="602" y="225" font-size="21" fill="#142e43" font-weight="700" text-anchor="middle" class="txt">实施与编译</text>
+<text x="602" y="254" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">冻结策略 → 子版补丁</text>
+<path d="M805 110L805 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M805 193L805 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 126L798 126" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 126L881 126" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M820 110L820 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M820 193L820 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 141L798 141" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 141L881 141" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M835 110L835 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M835 193L835 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 156L798 156" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 156L881 156" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M850 110L850 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M850 193L850 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 171L798 171" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 171L881 171" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M865 110L865 119" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M865 193L865 202" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M789 186L798 186" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M872 186L881 186" stroke="#007568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<rect x="798" y="119" width="74" height="74" rx="7" fill="#fff" stroke="#007568" stroke-width="1.4"/>
+<rect x="806" y="127" width="58" height="58" rx="7" fill="#007568" stroke="none" stroke-width="1.4"/>
+<text x="835" y="162" font-size="19" fill="#fff" font-weight="700" text-anchor="middle" class="ser">NPU</text>
+<text x="835" y="225" font-size="21" fill="#142e43" font-weight="700" text-anchor="middle" class="txt">先精度，后计时</text>
+<text x="835" y="254" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">5 例全过 → 每例 5 次</text>
+<path d="M1022 108L1080 156 1022 204 964 156Z" stroke="#007568" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="#fff" />
+<text x="1022" y="163" font-size="18" fill="#007568" font-weight="700" text-anchor="middle" class="txt">达标？</text>
+<path d="M1080 156H1105Q1116 156 1116 144V129H1181" stroke="#007568" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow1)" />
+<path d="M1116 152V224H1181" stroke="#486175" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow4)" />
+<text x="1147" y="119" font-size="15" fill="#007568" font-weight="400" text-anchor="middle" class="txt">是</text>
+<text x="1147" y="213" font-size="15" fill="#486175" font-weight="400" text-anchor="middle" class="txt">否</text>
+<rect x="1186" y="105" width="176" height="48" rx="7" fill="#007568" stroke="none" stroke-width="1.4"/>
+<text x="1274" y="136" font-size="19" fill="#fff" font-weight="700" text-anchor="middle" class="txt">接受子版</text>
+<rect x="1186" y="200" width="176" height="48" rx="7" fill="#fff" stroke="#93a5b4" stroke-width="1.4"/>
+<text x="1274" y="231" font-size="19" fill="#142e43" font-weight="600" text-anchor="middle" class="txt">保留父版</text>
+<path d="M1362 129H1377V323H158Q154 323 154 317V267" stroke="#007568" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow1)" />
+<path d="M1362 224L1377 224" stroke="#007568" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="1377" cy="224" r="4" fill="#007568" stroke="none" stroke-width="2"/>
+<rect x="366" y="305" width="532" height="35" rx="7" fill="#f0f9f6" stroke="none" stroke-width="1.4"/>
+<text x="632" y="329" font-size="17" fill="#007568" font-weight="600" text-anchor="middle" class="txt">下一轮   ·   最佳源码 + 预测偏差 + 实测结果 + 失败记录</text>
+<circle cx="246" cy="156" r="3.5" fill="#a05018"/>
+<path d="M246 156V280H267" stroke="#a05018" stroke-width="1.7" fill="none" stroke-dasharray="5 5" marker-end="url(#arrow3)"/>
+<rect x="271" y="266" width="194" height="29" rx="15" fill="#fff0de" stroke="none" stroke-width="1.4"/>
+<text x="368" y="286" font-size="15" fill="#a05018" font-weight="600" text-anchor="middle" class="txt">历史反思与探索（按需）</text>
+<path d="M465 280h12V190h-29" stroke="#a05018" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow3)" stroke-dasharray="5 6"/>
+<rect x="517" y="266" width="170" height="29" rx="15" fill="#fff0de" stroke="none" stroke-width="1.4"/>
+<text x="602" y="286" font-size="15" fill="#a05018" font-weight="600" text-anchor="middle" class="txt">编译修复 ≤ 3 次</text>
+<path d="M687 280h12V190h-29" stroke="#a05018" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow3)" stroke-dasharray="5 6"/>
+<path d="M1274 323V430" stroke="#4053a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow2)" />
+<circle cx="1274" cy="323" r="5" fill="#4053a0" stroke="none" stroke-width="2"/>
+<text x="1115" y="405" font-size="17" fill="#4053a0" font-weight="600" text-anchor="middle" class="txt">60 题 × 10 轮  ·  整代评估</text>
+<path d="M1185 482L1013 482" stroke="#4053a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow2)" />
+<path d="M842 482L714 482" stroke="#4053a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow2)" />
+<path d="M500 482L369 482" stroke="#4053a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow2)" />
+<text x="1098" y="468" font-size="15" fill="#4053a0" font-weight="400" text-anchor="middle" class="txt">全量统计</text>
+<text x="777" y="468" font-size="15" fill="#4053a0" font-weight="400" text-anchor="middle" class="txt">选定父版</text>
+<text x="434" y="468" font-size="15" fill="#4053a0" font-weight="400" text-anchor="middle" class="txt">证据校验</text>
+<rect x="1205" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1205" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="444" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="459" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="489" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1219" y="504" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="444" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="459" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="489" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1233" y="504" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1247" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="444" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="459" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="489" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1261" y="504" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="444" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="459" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="489" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1275" y="504" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1289" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="444" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="459" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="489" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1303" y="504" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="444" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="459" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="489" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1317" y="504" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="444" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="459" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="474" width="11" height="12" rx="2" fill="#bec8e4" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="489" width="11" height="12" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="1331" y="504" width="11" height="12" rx="2" fill="#8595cc" stroke="none" stroke-width="1.4"/>
+<text x="1274" y="550" font-size="21" fill="#4053a0" font-weight="700" text-anchor="middle" class="txt">汇总全代轨迹</text>
+<text x="1274" y="579" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">600 轮 + 编译修复记录</text>
+<rect x="863" y="443" width="127" height="76" rx="7" fill="#fff" stroke="#aab6d8" stroke-width="1.4"/>
+<rect x="876" y="455" width="55" height="11" rx="2" fill="#a0add5" stroke="none" stroke-width="1.4"/>
+<rect x="876" y="474" width="90" height="11" rx="2" fill="#4053a0" stroke="none" stroke-width="1.4"/>
+<rect x="876" y="493" width="73" height="11" rx="2" fill="#758aca" stroke="none" stroke-width="1.4"/>
+<path d="M954 447L954 514" stroke="#a05018" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 6"/>
+<text x="926" y="550" font-size="21" fill="#4053a0" font-weight="700" text-anchor="middle" class="txt">评估当代 Agent</text>
+<text x="926" y="579" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">提速 · 编译 · 精度 · 覆盖率</text>
+<path d="M565 456L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="565" cy="456" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M545 494L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="545" cy="494" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M594 516L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="594" cy="516" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M632 448L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="632" cy="448" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<path d="M663 491L604 480" stroke="#899bce" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<circle cx="663" cy="491" r="9" fill="#fff" stroke="#4053a0" stroke-width="2"/>
+<circle cx="604" cy="480" r="18" fill="#4053a0" stroke="none" stroke-width="2"/>
+<path d="M595 480l6 7 13 -15" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="604" y="550" font-size="21" fill="#4053a0" font-weight="700" text-anchor="middle" class="txt">归纳跨算子经验</text>
+<text x="604" y="579" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">策略方法 · 实施与修复建议</text>
+<rect x="108" y="440" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="165" y="464" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="ser">Skills</text>
+<rect x="230" y="440" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="287" y="464" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="ser">Knowledge</text>
+<rect x="108" y="484" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="165" y="508" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="ser">Memory</text>
+<rect x="230" y="484" width="115" height="37" rx="5" fill="#fff" stroke="#acb9dc" stroke-width="1.4"/>
+<text x="287" y="508" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="ser">Prompts</text>
+<text x="226" y="550" font-size="21" fill="#4053a0" font-weight="700" text-anchor="middle" class="txt">冻结候选 Agent</text>
+<text x="226" y="579" font-size="16" fill="#486175" font-weight="400" text-anchor="middle" class="txt">下一代运行结束后评估</text>
+<path d="M107 482H30V26Q30 16 41 16H465V90H380V106" stroke="#4053a0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow2)" />
+<rect x="16" y="168" width="28" height="136" rx="7" fill="#f5f6fc" stroke="none" stroke-width="1.4"/>
+<g transform="translate(30 236) rotate(-90)">
+<text x="0" y="6" font-size="16" fill="#4053a0" font-weight="600" text-anchor="middle" class="txt">下一代配置</text>
+</g>
+<path d="M835 264V308" stroke="#486175" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow4)" stroke-dasharray="5 6"/>
+<text x="852" y="289" font-size="15" fill="#486175" font-weight="500" text-anchor="start" class="txt">精度失败</text>
+<text x="1106" y="301" font-size="16" fill="#007568" font-weight="600" text-anchor="middle" class="txt">最佳源码跨代继承</text>
+</g></svg>

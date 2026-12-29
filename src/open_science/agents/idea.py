@@ -183,7 +183,9 @@ class Scan(BaseSearchOperationHandler):
                     hints = generation_hints(session.name, action)
                     action["generation_hints"] = hints
                     report["retrieved"] = [r["id"] for r in hints["lessons"]] + [
-                        r["key"] for r in hints["observations"]
+                        r["key"]
+                        for r in hints["observations"]
+                        + hints.get("strategy_evidence", [])
                     ]
                 save(folder / "bottleneck.json", report)
                 plan["diagnosis_id"] = contract.digest(report)
@@ -281,7 +283,12 @@ class Scan(BaseSearchOperationHandler):
                             probe = (
                                 exploration.probe_case(report, candidate)
                                 if sum(not r.get("repair") for r in history)
-                                < contract.PLANNING_ROUNDS - 1
+                                < getattr(
+                                    session.agent_state,
+                                    "rounds",
+                                    contract.PLANNING_ROUNDS,
+                                )
+                                - 1
                                 else None
                             )
                             if probe is not None:
