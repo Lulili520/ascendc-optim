@@ -11,6 +11,7 @@ OpenRSI 在主控机上规划和实施 AscendC 算子优化，在昇腾设备上
 ```bash
 ./cannbench.sh doctor
 ./cannbench.sh sources Exp
+./cannbench.sh cannbot Exp --rounds 1 --dry-run
 ./cannbench.sh generations --dry-run
 ```
 
@@ -23,14 +24,14 @@ OpenRSI 在主控机上规划和实施 AscendC 算子优化，在昇腾设备上
 | 查逐轮时延和最佳版本 | [实时看板](dashboard/README.md) · `runs/ascendc/` |
 | 查看代码和数据流 | [系统架构](docs/architecture.md) · [图解](docs/visuals/rsi-overview.html) · [角色分工](docs/visuals/openrsi-codex-roles.html) |
 | 维护 Agent | [技能](skills/README.md) · [领域知识](knowledge/README.md) · [经验](memory/README.md) · [提示词](prompts/) |
-| 配置 Agent 执行环境 | [统一执行环境](docs/generations.md#统一执行环境) · `./cannbench.sh agent-check` |
+| 配置 Agent 执行环境 | [统一执行环境](docs/generations.md#统一执行环境) · `./cannbench.sh agent-check --profile cannbot-claude` |
 | 使用本地 Qwen | [部署与权限](deploy/README.md) · [切换后端](docs/generations.md#本地-qwen-执行) · `./cannbench.sh agent-check --profile qwen38` |
 | 打包或提交线上评测 | [提交指南](docs/submission.md) · `./submit.sh` |
 
 ## 目录
 
 ```text
-ascendc-optim/
+ascendc-optim-cannbot/
 ├── src/open_science/   控制器、Agent、设备验证与报告
 ├── skills/             规划、实施、精度和时延技能
 ├── knowledge/          领域知识与优化机制
@@ -62,13 +63,13 @@ ascendc-optim/
 | 阶段 | 控制器执行的操作 |
 |---|---|
 | [基线](src/open_science/ascendc/live.py) | 绑定上游提交号、源码、设备、环境、用例和计时协议，复核已采集的五例记录 |
-| [Idea](src/open_science/agents/idea.py) | 读取完整源码、硬件及全部公开形状，冻结优化策略与静态工作量证明 |
-| [Exec](src/open_science/agents/execute.py) | 在独立子版本实施策略，只改已有 `op_kernel/` 源文件，生成相对基线的补丁 |
+| [Idea](src/open_science/cannbot/idea.py) | 读取完整源码、硬件及全部公开形状，冻结优化策略与静态工作量证明 |
+| [Exec](src/open_science/cannbot/execute.py) | 在独立子版本实施策略，只改已有 `op_kernel/` 源文件，生成相对基线的补丁 |
 | [设备验证](src/open_science/ascendc/npu/worker.py) | 每张卡使用独立验证锁，先验精度，再测时延，保存五次原始采样及操作回执 |
 | [复核](src/open_science/ascendc/evaluator.py) | 复算每次调用的全部 Kernel 总时延和中位数，验证精度标记、指纹及设备回执 |
-| [Evolve](src/open_science/agents/evolve.py) | 综合提速且各例退化不超过 5% 才更新最佳版本，每轮都从当前最佳版本继续 |
+| [Evolve](src/open_science/operator_rsi/evolve.py) | 综合提速且各例退化不超过 5% 才更新最佳版本，每轮都从当前最佳版本继续 |
 
-独立运行单题或批量算子时，基线通过后默认规划 10 轮。无策略、持平或变慢也计一轮，保留当前最佳版本。每轮最多修复编译错误 3 次，故障或预算耗尽可提前结束。代码契约见 [AGENTS.md](AGENTS.md)。主控的 `summary.json`、`best.json` 和 `best.patch` 分别记录决策、可复核补丁与源码差异。五例结果仅用于本地选版。完整一代结束后可用 [verify-all](docs/generations.md#最终复核) 复用五例并补测其余 15 例。
+`cannbot` 单题和 `generations` 每题默认规划 5 轮，普通 `run` 和 `batch` 默认规划 10 轮。无策略、持平或变慢也计一轮，保留当前最佳版本。每轮最多修复编译错误 3 次，故障或预算耗尽可提前结束。代码契约见 [AGENTS.md](AGENTS.md)。主控的 `summary.json`、`best.json` 和 `best.patch` 分别记录决策、可复核补丁与源码差异。五例结果仅用于本地选版。完整一代结束后可用 [verify-all](docs/generations.md#最终复核) 复用五例并补测其余 15 例。
 
 ## 知识迭代
 

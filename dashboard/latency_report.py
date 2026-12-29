@@ -174,7 +174,7 @@ def stage(d, name, rows):
 @lru_cache(maxsize=4)
 def generation_rates(path, stamp):
     # Older complete generations predate scorecard.json. Reuse the same calculation.
-    from open_science.generations.scorecard import archived_rates
+    from open_science.agent_rsi.scorecard import archived_rates
 
     return archived_rates(read(path))
 

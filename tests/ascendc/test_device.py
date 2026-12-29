@@ -9,7 +9,6 @@ from types import SimpleNamespace
 import pytest
 
 from open_science import PROJECT
-from open_science.agents import codex
 from open_science.ascendc import contract as loc
 from open_science.ascendc import live
 from open_science.ascendc.contract import fingerprint
@@ -19,9 +18,10 @@ from open_science.ascendc.npu import stage as commands
 from open_science.ascendc.npu import worker
 from open_science.ascendc.patches import diff, replay
 from open_science.ascendc.replay import RECORDING, Replay
+from open_science.cannbot import stages
 from open_science.core.files import read, save
 from open_science.core.protocols.errors import EvaluationError
-from open_science.experiments.controller import run
+from open_science.operator_rsi.controller import run
 
 
 def test_ssh_config(monkeypatch, tmp_path):
@@ -185,7 +185,7 @@ def test_offline_full_boundary(tmp_path, recorded, monkeypatch):
         )
         return SimpleNamespace(returncode=0)
 
-    monkeypatch.setattr(codex.runner, "run", fake_codex)
+    monkeypatch.setattr(stages.runner, "run", fake_codex)
     backend = live.Live(tmp_path / "run", PROJECT, "Exp", 12, device)
     result = run(backend)
     assert result["reason"] == "fixed_rounds"
@@ -310,7 +310,7 @@ def test_native_idea_exec_and_review_handoff(tmp_path, recorded, monkeypatch):
         log.write('{"type":"turn.completed","usage":{"input_tokens":1}}\n')
         return SimpleNamespace(returncode=0)
 
-    monkeypatch.setattr(codex.runner, "run", simulated)
+    monkeypatch.setattr(stages.runner, "run", simulated)
     result = run(live.Live(root, PROJECT, "Exp", 12, device))
     assert calls == ["plan", "implement"] * 10
     assert len(list((device.store / "archives").glob("*/Exp_1"))) == 9

@@ -112,7 +112,7 @@ def check_api(url, name):
 def codex(port, context, *prompt):
     from tempfile import TemporaryDirectory
 
-    from open_science.agents.runner import local_chat
+    from open_science.harness.runner import local_chat
 
     with TemporaryDirectory() as folder:
         output = Path(folder) / "answer"

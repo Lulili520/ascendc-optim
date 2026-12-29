@@ -2,6 +2,8 @@
 
 本分支的 `generations` 默认使用 `cannbot-claude`。初代从 CANNBot 的分析与实施方法开始，结合项目的 V3 策略协议和 Direct Launch 约束。后续代继承已冻结的 Agent 输入，保留上一代学到的经验。工作流、模型配置和四层输入均可核验。
 
+[源码目录与调用关系](architecture.md) · [三层调度入口](../src/open_science/openrsi.py)
+
 ## 运行边界
 
 | 层级 | 职责 |
@@ -11,6 +13,8 @@
 | Claude Code + GLM-5.4 | 规划、实施、编译修复、批评与经验归纳 |
 | Agent RSI | 每代 60 题 × 5 轮后汇总经验，候选在下一代正常运行中接受评估 |
 | Model RSI | 每两代使用 600 轮记录，沿用独立 Codex 教师与审核流程，满足数据条件后训练 Qwen LoRA。训练结果不会自动替换 GLM |
+
+工作流由初代快照的 `knowledge/cannbot.json` 标识。切换 Claude Code 或 Codex 不改变新代际实验使用的任务图。
 
 每次尝试按以下顺序执行，图本身不重试、不另开优化循环。
 

@@ -11,27 +11,55 @@ import pytest
 from open_science import PROJECT
 from open_science.cli import entrypoint
 from open_science.core.files import read, save
-from open_science.experiments import session
+from open_science.operator_rsi import session
 
 
 @pytest.mark.parametrize(
     ("imports", "forbidden"),
     [
         (
+            ("harness.runner", "harness.claude"),
+            {"cannbot", "agent_rsi", "model_rsi", "operator_rsi", "openrsi"},
+        ),
+        (
+            ("cannbot.workflow", "cannbot.stages"),
+            {"agent_rsi", "model_rsi", "operator_rsi", "openrsi"},
+        ),
+        (("operator_rsi.pool",), {"agent_rsi", "model_rsi", "openrsi"}),
+        (
             ("engine.orchestrator", "core.contracts"),
-            {"agents", "ascendc", "cannbench", "experiments", "reporting", "cli"},
+            {
+                "cannbot",
+                "harness",
+                "agent_rsi",
+                "model_rsi",
+                "ascendc",
+                "cannbench",
+                "operator_rsi",
+                "reporting",
+                "cli",
+            },
         ),
         (
             ("cannbench.catalog", "reporting.knowledge", "reporting.summary"),
-            {"agents", "ascendc", "experiments", "engine", "cli"},
+            {
+                "cannbot",
+                "harness",
+                "agent_rsi",
+                "model_rsi",
+                "ascendc",
+                "operator_rsi",
+                "engine",
+                "cli",
+            },
         ),
         (
             ("ascendc.live", "ascendc.runtime", "ascendc.evaluator"),
-            {"agents", "experiments", "cli"},
+            {"cannbot", "harness", "agent_rsi", "model_rsi", "operator_rsi", "cli"},
         ),
         (
-            ("experiments.batch", "experiments.study", "experiments.workflow"),
-            {"agents", "ascendc", "cli"},
+            ("operator_rsi.batch", "operator_rsi.study", "operator_rsi.workflow"),
+            {"cannbot", "harness", "agent_rsi", "model_rsi", "ascendc", "cli"},
         ),
     ],
 )
@@ -114,20 +142,27 @@ def test_operator_shorthand_uses_openrsi(monkeypatch, baseline):
     single = calls.pop()
     assert single.command == ("baseline" if baseline else "run")
     assert (single.operator, single.case, single.source, single.host) == (
-        "Exp", 12, "aoa", "npu"
+        "Exp",
+        12,
+        "aoa",
+        "npu",
     )
     entrypoint(["Exp", "SwiGlu", *flags])
     batch = calls.pop()
     assert batch.command == "batch" and batch.baseline == baseline
-    assert batch.operators == ["Exp", "SwiGlu"] and batch.case == (1 if baseline else None)
+    assert batch.operators == ["Exp", "SwiGlu"] and batch.case == (
+        1 if baseline else None
+    )
     assert batch.output.parent == PROJECT / "runs/ascendc"
 
 
 def test_shell_shorthand_matches_explicit_batch():
     def preview(*args):
-        return json.loads(subprocess.check_output(
-            [str(PROJECT / "cannbench.sh"), *args, "--dry-run"],
-            env={**os.environ, "ASCEND_RSI_PYTHON": sys.executable},
-        ))
+        return json.loads(
+            subprocess.check_output(
+                [str(PROJECT / "cannbench.sh"), *args, "--dry-run"],
+                env={**os.environ, "ASCEND_RSI_PYTHON": sys.executable},
+            )
+        )
 
     assert preview("Exp", "SwiGlu") == preview("batch", "Exp", "SwiGlu")

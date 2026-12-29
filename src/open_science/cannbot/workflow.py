@@ -145,19 +145,20 @@ class Attempt:
         self._complete("baseline", evidence)
         self._dispatch("analysis")
 
-    def seal(self, action):
-        self._complete(
-            "analysis",
-            dict(
-                plan_id=action["plan_id"],
-                repair=action["repair"],
-                status="invalid"
-                if action.get("invalid")
-                else "frozen"
-                if action["plan_id"]
-                else "empty",
-            ),
+    @staticmethod
+    def decision(action):
+        return dict(
+            plan_id=action["plan_id"],
+            repair=action["repair"],
+            status="invalid"
+            if action.get("invalid")
+            else "frozen"
+            if action["plan_id"]
+            else "empty",
         )
+
+    def seal(self, action):
+        self._complete("analysis", self.decision(action))
 
     def envelope(self, stage):
         role = "analysis" if stage == "planning" else "implementation"
@@ -178,9 +179,8 @@ class Attempt:
             role=role, prompt=prompt, baseline=read(self.root / "baseline.json")
         )
 
-    def finish(self, row):
-        evidence = read(self.root / "baseline.json")
-        plan = read(self.root / "analysis.json")
+    @staticmethod
+    def results(row, evidence, plan):
         if row["operator"] != evidence["operator"] or (
             row["plan_id"],
             row["repair"],
@@ -219,17 +219,13 @@ class Attempt:
                         ),
                     )
                 )
-        self._complete(
-            "implementation",
-            dict(
+        return dict(
+            implementation=dict(
                 outcome=row["outcome"],
                 source=row.get("source"),
                 operation=row.get("operation"),
             ),
-        )
-        self._complete(
-            "integration",
-            dict(
+            integration=dict(
                 operator=row["operator"],
                 attempt=row["attempt"],
                 plan=plan,
@@ -240,11 +236,36 @@ class Attempt:
             ),
         )
 
+    def finish(self, row):
+        for stage, result in self.results(
+            row, read(self.root / "baseline.json"), read(self.root / "analysis.json")
+        ).items():
+            self._complete(stage, result)
+
+    def verify(self, action, row, parent):
+        """Reconstruct all receipts from the outer controller's audited history."""
+        evidence = baseline(row["operator"], parent["source_fingerprint"], parent)
+        plan = self.decision(action)
+        expected = dict(
+            baseline=evidence, analysis=plan, **self.results(row, evidence, plan)
+        )
+        tasks = read(self.status)["tasks"]
+        if set(tasks) != set(expected):
+            raise ValueError("CANNBot graph mismatch")
+        for stage, result in expected.items():
+            if (
+                tasks[stage]["status"] != "pass"
+                or read(self.root / (stage + ".json")) != result
+            ):
+                raise ValueError(f"CANNBot {stage} receipt mismatch")
+
+
+def enabled(state):
+    return state is not None and (state.root / "knowledge/cannbot.json").is_file()
+
 
 def active(session):
-    from open_science.agents.runner import CANNBOT, profile_for
-
-    return profile_for(getattr(session, "agent_state", None)) == CANNBOT
+    return enabled(getattr(session, "agent_state", None))
 
 
 def seed(root):

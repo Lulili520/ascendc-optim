@@ -68,4 +68,4 @@ Prompt、AGENTS.md、Skill、领域知识与主控仍按内容指纹检查。若
 
 新增专题时，先在 `knowledge/algorithm/` 说明适用域、推导、失效条件和代价，再按证据类别登记到 `manifest.json` 的 modules。官方接口引用放入 `sources.json`，标明产品和版本。为固定题库中的每个算子维护 `semantics/operators.json`，将检查项关联到题目说明。算法专题和策略输出枚举分别维护。
 
-有反例时保留原始证据，先区分架构差异、版本差异、题目语义与工作量假设。通用规则不成立时限定适用条件或停用，补反例测试并更新版本。运行 `./cannbench.sh doctor` 检查专题、来源及题目映射，运行 `PYTHONPATH=src .venv/bin/python -B -m pytest -q tests/agents/test_knowledge.py` 核对真实源码选择。实验恢复仍核对整个知识目录指纹，切换版本前需留存对应工程。上述命令均不发起设备评测。
+有反例时保留原始证据，先区分架构差异、版本差异、题目语义与工作量假设。通用规则不成立时限定适用条件或停用，补反例测试并更新版本。运行 `./cannbench.sh doctor` 检查专题、来源及题目映射，运行 `PYTHONPATH=src .venv/bin/python -B -m pytest -q tests/cannbot/test_knowledge.py` 核对真实源码选择。实验恢复仍核对整个知识目录指纹，切换版本前需留存对应工程。上述命令均不发起设备评测。

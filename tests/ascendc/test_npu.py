@@ -175,8 +175,8 @@ def test_cpu_golden_and_profiler(seed, tmp_path, monkeypatch):
 
 
 def test_planning_keeps_all_shapes_and_separates_child(seed, tmp_path):
-    from open_science.agents.codex import agent_contract
     from open_science.ascendc.workspace import prepare_child
+    from open_science.cannbot.stages import agent_contract
 
     parent, meta = seed
     inputs = agent_contract("Exp", parent)

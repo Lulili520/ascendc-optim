@@ -129,7 +129,7 @@ def parse_args(argv=None):
     p.add_argument(
         "--per-operator", type=int, default=6, help="每题最多采用的训练案例数"
     )
-    from open_science.training.state import BASE
+    from open_science.model_rsi.state import BASE
 
     p = command(
         "Model RSI",

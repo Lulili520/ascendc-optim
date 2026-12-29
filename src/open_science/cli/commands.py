@@ -100,7 +100,7 @@ def selected(args):
 
 
 def plan(args):
-    from open_science.experiments.study import design
+    from open_science.operator_rsi.study import design
 
     tasks = design(selected(args), args.targets)
     if args.output:
@@ -109,7 +109,7 @@ def plan(args):
 
 
 def session(args):
-    from open_science.experiments.session import Session
+    from open_science.operator_rsi.session import Session
 
     return Session(
         device(args), args.eval_limit, getattr(args, "steps", None), args.source
@@ -121,7 +121,7 @@ def default_output():
 
 
 def batch(args):
-    from open_science.experiments.batch import conduct, queue
+    from open_science.operator_rsi.batch import conduct, queue
 
     spec = queue(selected(args), args.case, args.baseline, args.eval_limit)
     if args.case is None and not args.baseline and args.source == "auto":
@@ -149,7 +149,7 @@ def batch(args):
 
 
 def study(args):
-    from open_science.experiments.study import conduct, design
+    from open_science.operator_rsi.study import conduct, design
 
     tasks = design(selected(args), args.targets)
     result = conduct(args.output, tasks, session(args).study_case)
@@ -160,7 +160,7 @@ def study(args):
 
 def single(args):
     if args.command == "resume":
-        from open_science.experiments.session import resume_run
+        from open_science.operator_rsi.session import resume_run
 
         folder = args.folder
         result = resume_run(device(args), folder, args.steps)
@@ -168,7 +168,7 @@ def single(args):
         folder = args.output or default_output()
         if args.command == "replay":
             from open_science.ascendc.replay import RECORDING, Replay
-            from open_science.experiments.controller import run
+            from open_science.operator_rsi.controller import run
 
             if folder.exists():
                 raise FileExistsError(folder)
@@ -229,13 +229,13 @@ def single(args):
 
 
 def relearn(args):
-    from open_science.generations.relearn import rebuild
+    from open_science.agent_rsi.relearn import rebuild
 
     show(rebuild(args.directory, args.output))
 
 
 def iterate(args):
-    from open_science.generations.controller import iterate
+    from open_science.openrsi import iterate
 
     show(
         iterate(
@@ -250,14 +250,20 @@ def iterate(args):
 
 
 def agent_check(args):
-    from open_science.agents.runner import preflight
+    from open_science.harness.runner import preflight
 
-    show(preflight(None if args.profile == "codex" else args.profile))
+    result = preflight(None if args.profile == "codex" else args.profile)
+    if args.profile == "cannbot-claude":
+        from open_science.cannbot import workflow
+
+        workflow.validate()
+        result["operator_workflow"] = workflow.identity()
+    show(result)
 
 
 def generations(args):
-    from open_science.agents.runner import (
-        CANNBOT,
+    from open_science.harness.runner import (
+        CLAUDE,
         LOCAL,
         MIXED,
         MODEL,
@@ -266,11 +272,11 @@ def generations(args):
         profile_model,
         stage_models,
     )
-    from open_science.generations.controller import conduct, design
-    from open_science.generations.schedule import AGENTS_PER_MODEL
+    from open_science.model_rsi.schedule import AGENTS_PER_MODEL
+    from open_science.openrsi import conduct, design
 
     if not args.profile and not args.model:
-        args.profile = CANNBOT
+        args.profile = CLAUDE
 
     if args.profile and not args.model:
         args.model = profile_model(
@@ -283,7 +289,11 @@ def generations(args):
     if args.cycles < 1:
         raise ValueError("目标代数必须为正整数")
     if args.dry_run:
+        from open_science.cannbot import workflow
+
+        workflow.validate()
         plan = design()
+        plan["operator_workflow"] = workflow.identity()
         show(
             dict(
                 plan,
@@ -318,8 +328,8 @@ def generations(args):
 
 
 def verify_all(args):
-    from open_science.experiments.session import Session
-    from open_science.generations.verification import verify_all as verify_generation
+    from open_science.operator_rsi.session import Session
+    from open_science.operator_rsi.verification import verify_all as verify_generation
 
     session = None if args.dry_run else Session(device(args), 2)
     show(
@@ -333,19 +343,19 @@ def verify_all(args):
 
 
 def rsi_eval(args):
-    from open_science.generations.benchmark import build
+    from open_science.agent_rsi.benchmark import build
 
     show(build(args.generation, args.output))
 
 
 def model_predict(args):
-    from open_science.generations.model_eval import predict
+    from open_science.model_rsi.evaluation import predict
 
     show(predict(args.benchmark, args.split, args.output, args.checkpoint, args.limit))
 
 
 def model_score(args):
-    from open_science.generations.model_eval import compare, score
+    from open_science.model_rsi.evaluation import compare, score
 
     if args.output.exists():
         raise ValueError("请选择新的报告路径")
@@ -359,83 +369,34 @@ def model_score(args):
 
 
 def model_data(args):
-    from open_science.training.dataset import build
+    from open_science.model_rsi.dataset import build
 
     show(build(args.generations, args.output, args.per_operator))
 
 
 def model_sft(args):
-    from open_science.training.trainer import prepare
+    from open_science.model_rsi.trainer import prepare
 
     show(prepare(args))
 
 
 def model_review(args):
-    from open_science.training.review import run
+    from open_science.model_rsi.review import run
 
     show(run(args.dataset, args.output, args.execute, args.limit))
 
 
 def model_cycle(args):
-    from open_science.training.controller import cycle
+    from open_science.model_rsi.controller import cycle
 
     show(cycle(args))
 
 
 def cannbot(args):
-    """Use the same OpenRSI operator engine and audit as a complete generation."""
-    import fcntl
-    from dataclasses import replace
+    from open_science.openrsi import single
 
-    from open_science.agents import provider, runner
-    from open_science.ascendc import contract, panel
-    from open_science.cannbot.workflow import validate
-    from open_science.core.files import read
-    from open_science.generations.controller import execute_one, once
-    from open_science.generations.state import State, freeze
-
-    if not 1 <= args.rounds <= contract.PLANNING_ROUNDS:
-        raise ValueError(f"轮数应在 1 至 {contract.PLANNING_ROUNDS} 之间")
-    validate()
-    base = panel.resolve(args.operator)
-    name = base["operator"]
-    plan = dict(
-        operator=name,
-        rounds=args.rounds,
-        targets=panel.targets(base),
-        profile=runner.CANNBOT,
-        model=provider.GLM_MODEL,
-        runtime=runner.runtime_config(runner.CANNBOT),
-        host=args.host,
-        remote_root=args.remote_root,
-        controller=contract.tree_hash(PROJECT / "src/open_science"),
+    show(
+        single(
+            args.operator, args.rounds, device(args), args.output, dry_run=args.dry_run
+        )
     )
-    if args.dry_run:
-        show(plan)
-        return
-    if not args.output:
-        raise ValueError("请指定独立的 --output 目录")
-    runner.preflight(runner.CANNBOT)
-    root = args.output.resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    with (root / "generation.lock").open("a+") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        manifest = root / "manifest.json"
-        if manifest.exists():
-            state = State(
-                root / "initial",
-                read(manifest)["initial"],
-                provider.GLM_MODEL,
-                rounds=args.rounds,
-            )
-            state.check()
-        else:
-            if any(p.name != "generation.lock" for p in root.iterdir()):
-                raise ValueError("请选择独立实验目录")
-            state = replace(
-                freeze(root / "initial", provider.GLM_MODEL, profile=runner.CANNBOT),
-                rounds=args.rounds,
-            )
-        once(manifest, dict(plan, initial=state.id))
-        result = execute_one(root / "operators" / name, name, device(args), state, None)
-        show({k: v for k, v in result.items() if k != "rows"})

@@ -93,7 +93,7 @@ export ASCEND_HOST=npu910
 
 ## 测试
 
-按需选择 `tests/agents/`、`tests/ascendc/`、`tests/experiments/` 或 `tests/interfaces/`。以下命令运行全部离线测试。
+各模块测试位于 `tests/` 下的同名目录，跨代调度和恢复测试位于 `tests/test_generations.py` 与 `tests/test_schedule.py`。以下命令运行全部离线测试。
 
 ```bash
 .venv/bin/python -m pip install -e '.[test]'

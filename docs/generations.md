@@ -40,7 +40,7 @@
 ./cannbench.sh agent-check --profile qwen38
 ```
 
-配置同时决定执行工具、模型及认证方式。新增后端应在 `agents/runner.py` 注册配置和自检，复用 `_invoke` 和 `worker_linux.py`。默认后端的认证转发位于 `agents/provider.py`。Codex CLI 和本地 Qwen 仍可单独选择。
+配置同时决定执行工具、模型及认证方式。新增后端应在 `harness/runner.py` 注册配置和自检，复用 `_invoke` 和 `worker_linux.py`。默认后端的认证转发位于 `harness/provider.py`。Codex CLI 和本地 Qwen 仍可单独选择。
 
 ## 本地 Qwen 执行
 
