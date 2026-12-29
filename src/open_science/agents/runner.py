@@ -1,4 +1,4 @@
-"""Shared Codex entry point. All providers use the same staged Linux worker."""
+"""Shared CLI entry point. All providers use the same staged Linux worker."""
 
 import json
 import os
@@ -17,6 +17,7 @@ from open_science.agents import provider
 from open_science.core.files import read
 from open_science.core.protocols.errors import ComponentError
 
+CANNBOT = "cannbot-claude"
 LOCAL = "qwen38"
 PLANNER = "qwen38-planning"
 GLM = "glm54-planning"
@@ -45,6 +46,19 @@ def profile_for(state):
 
 
 def runtime_config(profile=LOCAL):
+    if profile == CANNBOT:
+        from open_science.cannbot.workflow import identity
+
+        return dict(
+            harness=identity(),
+            runtime="claude-code",
+            model=provider.GLM_MODEL,
+            provider=dict(base_url=provider.CLAUDE_URL, wire_api="messages"),
+            effort="medium",
+            worker="openrsi-agent",
+            isolation="landlock",
+            authentication="controller-relay",
+        )
     if profile == GLM:
         return dict(
             planning=dict(
@@ -115,7 +129,17 @@ def default_codex_model():
     return tomllib.loads(config.read_text()).get("model") if config.exists() else None
 
 
+def profile_model(profile, default):
+    if profile == CANNBOT:
+        return provider.GLM_MODEL
+    return MODEL if profile == LOCAL else default
+
+
 def check_profile(profile, model):
+    if profile == CANNBOT:
+        if model != provider.GLM_MODEL:
+            raise ValueError("cannbot-claude requires glm-5.4")
+        return
     if profile in MIXED:
         if not model or not model.strip() or model in (MODEL, provider.GLM_MODEL):
             raise ValueError("混合模式需要指定其他阶段使用的 Codex 模型名")
@@ -255,6 +279,10 @@ def run(
     profile = profile_for(state)
     role = stage[0]["stage"] if stage else ("evolution" if schema else "critic")
     model = stage_models(profile, model)[role]
+    if profile == CANNBOT:
+        from . import claude
+
+        return claude.run(state, model, message, log, output, schema, timeout, stage)
     backend = (
         nullcontext((local_config(), {})) if model == MODEL else provider.relay(model)
     )
@@ -314,7 +342,19 @@ def local_chat(message, log, output, port=8000, context=CONTEXT):
     )
 
 
-def _invoke(state, model, backend, message, log, output, schema, timeout, stage):
+def _invoke(
+    state,
+    model,
+    backend,
+    message,
+    log,
+    output,
+    schema,
+    timeout,
+    stage,
+    *,
+    claude_args=None,
+):
     args = [
         "-c",
         'approval_policy="never"',
@@ -328,7 +368,7 @@ def _invoke(state, model, backend, message, log, output, schema, timeout, stage)
     if not stage and output is None:
         raise ValueError("missing response destination")
     try:
-        user = worker_user()
+        user = worker_user(CANNBOT) if claude_args else worker_user()
     except ValueError as exc:
         raise ComponentError(str(exc), category="agent_config", fatal=True) from exc
     with (
@@ -341,8 +381,6 @@ def _invoke(state, model, backend, message, log, output, schema, timeout, stage)
         home = root / "home"
         _writeable(home, user)
         _writeable(home / "tmp", user)
-        (home / ".codex").mkdir()
-        _writeable(home / ".codex", user)
         if stage:
             cwd, message, outputs = stage_files(root, user, state, *stage, message)
         else:
@@ -352,11 +390,21 @@ def _invoke(state, model, backend, message, log, output, schema, timeout, stage)
             if schema:
                 _copy(schema, root / "schema.json")
                 args += ["--output-schema", str(root / "schema.json")]
-        config += '\n[analytics]\nenabled=false\n[shell_environment_policy]\nexclude=["OPENRSI_SESSION"]\n'
-        if not stage:
-            args += ["-c", "features.shell_tool=false"]
-        (home / ".codex/config.toml").write_text(config)
-        (home / ".codex/config.toml").chmod(0o644)
+        if claude_args:
+            args = claude_args
+            policy = "claude"
+            auth.update(
+                CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1",
+                DISABLE_AUTOUPDATER="1",
+                CLAUDE_CONFIG_DIR=str(home / ".claude"),
+            )
+        else:
+            _writeable(home / ".codex", user)
+            config += '\n[analytics]\nenabled=false\n[shell_environment_policy]\nexclude=["OPENRSI_SESSION"]\n'
+            if not stage:
+                args += ["-c", "features.shell_tool=false"]
+            (home / ".codex/config.toml").write_text(config)
+            (home / ".codex/config.toml").chmod(0o644)
         env = dict(
             **auth,
             HOME=str(home),
@@ -372,7 +420,16 @@ def _invoke(state, model, backend, message, log, output, schema, timeout, stage)
         # A fresh interpreter drops privileges before running the Landlock helper.
         worker = Path(__file__).with_name("worker_linux.py").read_text()
         with subprocess.Popen(
-            ["/usr/bin/python3", "-I", "-c", worker, str(root), policy, *args, "-"],
+            [
+                "/usr/bin/python3",
+                "-I",
+                "-c",
+                worker,
+                str(root),
+                policy,
+                *args,
+                *([] if claude_args else ["-"]),
+            ],
             user=user.pw_uid,
             group=user.pw_gid,
             extra_groups=(),
@@ -380,18 +437,29 @@ def _invoke(state, model, backend, message, log, output, schema, timeout, stage)
             cwd=cwd,
             stdin=subprocess.PIPE,
             text=True,
-            stdout=log,
-            stderr=subprocess.STDOUT,
+            stdout=subprocess.PIPE if claude_args else log,
+            stderr=log if claude_args else subprocess.STDOUT,
             start_new_session=True,
         ) as proc:
             try:
-                proc.communicate(message, timeout=timeout or 1800)
+                streams = proc.communicate(message, timeout=timeout or 1800)
             finally:
                 # A tool must not outlive its stage or race the export.
                 with suppress(ProcessLookupError):
                     os.killpg(proc.pid, signal.SIGKILL)
-        if not proc.returncode:
+        if not proc.returncode and not claude_args:
             _export(outputs)
+        elif claude_args:
+            from .claude import finish
+
+            finish(
+                proc,
+                log,
+                output,
+                outputs if stage else [],
+                auth["ANTHROPIC_AUTH_TOKEN"],
+                streams[0],
+            )
         return proc
 
 
@@ -423,10 +491,14 @@ def raise_if_config(log, stage, usage=None):
             )
 
 
-def worker_user():
+def worker_user(profile=None):
     if os.geteuid() != 0 or not all(
         os.access(Path("/opt/openrsi-agent/bin") / binary, os.X_OK)
-        for binary in ("codex", "codex-code-mode-host", "rg")
+        for binary in (
+            ("claude",)
+            if profile == CANNBOT
+            else ("codex", "codex-code-mode-host", "rg")
+        )
     ):
         raise ValueError(
             "所有模型均需要主控切换到低权限账号，请先检查 deploy/setup_agent.sh"
@@ -470,14 +542,21 @@ def preflight(profile):
             planning=local,
             stage_models=stage_models(profile, cloud["model"] or "指定的 Codex 模型"),
         )
-    check_profile(profile, MODEL if profile else None)
-    user = worker_user()
+    check_profile(profile, profile_model(profile, None))
+    user = worker_user(profile) if profile == CANNBOT else worker_user()
     worker = Path(__file__).with_name("worker_linux.py").read_text()
     with tempfile.TemporaryDirectory(prefix="openrsi-check-", dir="/tmp") as tmp:
         os.chown(tmp, 0, user.pw_gid)
         os.chmod(tmp, 0o750)
         check = subprocess.run(
-            ["/usr/bin/python3", "-I", "-c", worker, tmp, "check"],
+            [
+                "/usr/bin/python3",
+                "-I",
+                "-c",
+                worker,
+                tmp,
+                "claude-check" if profile == CANNBOT else "check",
+            ],
             user=user.pw_uid,
             group=user.pw_gid,
             extra_groups=(),
@@ -496,6 +575,17 @@ def preflight(profile):
         isolation="Landlock",
         status="ready",
     )
+    if profile == CANNBOT:
+        from open_science.cannbot.workflow import validate
+
+        validate()
+        provider.glm_key()
+        return dict(
+            result,
+            **runtime_config(profile),
+            version=check.stdout.strip(),
+            stage_models=stage_models(profile, provider.GLM_MODEL),
+        )
     if profile is None:
         settings, _, _ = provider.account()
         return dict(result, model=settings.get("model"), authentication="configured")

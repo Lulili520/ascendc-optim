@@ -1,4 +1,4 @@
-"""Make one stage input and run an isolated, metered Codex process."""
+"""Make one stage input and run an isolated, metered CLI process."""
 
 import json
 import shlex
@@ -303,6 +303,10 @@ def agent(folder, name, action, *, detail=None, sdk_roots=()):
         )
         action = dict(action, compiler_diagnostic=str(diagnostic)[:1024])
     path, payload = stage_input(name, action, folder, sdk_roots)
+    if runner.profile_for(state) == runner.CANNBOT:
+        from open_science.cannbot.workflow import Attempt
+
+        payload["cannbot"] = Attempt(folder).envelope(stage)
     payload["skill"] = str(skill_root / "SKILL.md")
     if detail is not None:
         payload["failure"] = detail
@@ -387,5 +391,5 @@ def agent(folder, name, action, *, detail=None, sdk_roots=()):
     if code or not calls or not target.is_file() or not target.stat().st_size:
         runner.raise_if_config(log, stage, used)
     if code or not calls:
-        raise ComponentError(f"Codex {stage} failed, see {log}", usage=used)
+        raise ComponentError(f"Agent {stage} failed, see {log}", usage=used)
     return used

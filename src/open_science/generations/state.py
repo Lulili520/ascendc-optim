@@ -10,10 +10,10 @@ from pathlib import Path
 
 from open_science import PROJECT
 from open_science.agents.runner import (
-    MIXED,
-    MODEL,
+    CANNBOT,
     check_profile,
     profile_for,
+    profile_model,
     runtime_config,
 )
 from open_science.agents.search import RULES, compiler_key
@@ -194,7 +194,7 @@ class State:
 def with_profile(source, dest, profile):
     """Create a distinct short-run state. Never rewrite an evaluated candidate."""
     source.check()
-    model = source.model if profile in MIXED else MODEL
+    model = profile_model(profile, source.model)
     check_profile(profile, model)
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         root = Path(tmp) / "state"
@@ -202,6 +202,10 @@ def with_profile(source, dest, profile):
             source.root, root, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
         )
         policy = read(root / "policy.json")
+        if profile == CANNBOT:
+            from open_science.cannbot.workflow import seed
+
+            seed(root)
         policy.update(model=model, profile=profile, runtime=runtime_config(profile))
         save(root / "policy.json", policy)
         identity = c.tree_hash(*(root / name for name in LAYERS))
@@ -237,6 +241,10 @@ def freeze(
                 ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
             )
         shutil.copyfile(source / "AGENTS.md", root / "AGENTS.md")
+        if not previous and profile == CANNBOT:
+            from open_science.cannbot.workflow import seed
+
+            seed(root)
         if previous:
             shutil.copytree(source / "memory", root / "memory")
         else:

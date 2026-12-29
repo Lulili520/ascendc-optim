@@ -257,22 +257,25 @@ def agent_check(args):
 
 def generations(args):
     from open_science.agents.runner import (
+        CANNBOT,
         LOCAL,
         MIXED,
         MODEL,
-        PLANNER,
         check_profile,
         default_codex_model,
+        profile_model,
         stage_models,
     )
     from open_science.generations.controller import conduct, design
     from open_science.generations.schedule import AGENTS_PER_MODEL
 
     if not args.profile and not args.model:
-        args.profile = PLANNER
+        args.profile = CANNBOT
 
     if args.profile and not args.model:
-        args.model = default_codex_model() if args.profile in MIXED else MODEL
+        args.model = profile_model(
+            args.profile, default_codex_model() if args.profile in MIXED else None
+        )
     if args.model == MODEL and not args.profile:
         args.profile = LOCAL
     check_profile(args.profile, args.model)
@@ -377,3 +380,62 @@ def model_cycle(args):
     from open_science.training.controller import cycle
 
     show(cycle(args))
+
+
+def cannbot(args):
+    """Use the same OpenRSI operator engine and audit as a complete generation."""
+    import fcntl
+    from dataclasses import replace
+
+    from open_science.agents import provider, runner
+    from open_science.ascendc import contract, panel
+    from open_science.cannbot.workflow import validate
+    from open_science.core.files import read
+    from open_science.generations.controller import execute_one, once
+    from open_science.generations.state import State, freeze
+
+    if not 1 <= args.rounds <= contract.PLANNING_ROUNDS:
+        raise ValueError(f"轮数应在 1 至 {contract.PLANNING_ROUNDS} 之间")
+    validate()
+    base = panel.resolve(args.operator)
+    name = base["operator"]
+    plan = dict(
+        operator=name,
+        rounds=args.rounds,
+        targets=panel.targets(base),
+        profile=runner.CANNBOT,
+        model=provider.GLM_MODEL,
+        runtime=runner.runtime_config(runner.CANNBOT),
+        host=args.host,
+        remote_root=args.remote_root,
+        controller=contract.tree_hash(PROJECT / "src/open_science"),
+    )
+    if args.dry_run:
+        show(plan)
+        return
+    if not args.output:
+        raise ValueError("请指定独立的 --output 目录")
+    runner.preflight(runner.CANNBOT)
+    root = args.output.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    with (root / "generation.lock").open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        manifest = root / "manifest.json"
+        if manifest.exists():
+            state = State(
+                root / "initial",
+                read(manifest)["initial"],
+                provider.GLM_MODEL,
+                rounds=args.rounds,
+            )
+            state.check()
+        else:
+            if any(p.name != "generation.lock" for p in root.iterdir()):
+                raise ValueError("请选择独立实验目录")
+            state = replace(
+                freeze(root / "initial", provider.GLM_MODEL, profile=runner.CANNBOT),
+                rounds=args.rounds,
+            )
+        once(manifest, dict(plan, initial=state.id))
+        result = execute_one(root / "operators" / name, name, device(args), state, None)
+        show({k: v for k, v in result.items() if k != "rows"})

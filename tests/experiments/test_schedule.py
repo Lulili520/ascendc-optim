@@ -21,7 +21,12 @@ def test_default_schedule(capsys, monkeypatch):
     assert plan["total_planning_rounds"] == 600 and plan["model_after_generations"] == [
         2
     ]
-    assert plan["profile"] == "qwen38-planning"
+    assert plan["profile"] == "cannbot-claude"
+    assert set(plan["stage_models"].values()) == {"glm-5.4"}
+    entrypoint(["generations", "--profile", "qwen38-planning", "--dry-run"])
+    assert (
+        json.loads(capsys.readouterr().out)["stage_models"]["planning"] == "Qwen3.8-27B"
+    )
     for count in (5, 10):
         assert (
             schedule.archive_rounds(

@@ -21,3 +21,4 @@ __pycache__/
 
 # Historical development patch superseded by the integrated device code
 /ports/910b2c/device.patch
+/.venv

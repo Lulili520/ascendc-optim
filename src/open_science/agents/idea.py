@@ -5,6 +5,7 @@ from open_science.ascendc import contract, workspace
 from open_science.ascendc.contract import fingerprint
 from open_science.ascendc.patches import replay
 from open_science.ascendc.performance_context import planning_context
+from open_science.cannbot import workflow as cannbot
 from open_science.core.contracts import Contract, IdeaBatch, IdeaDraft, ResourceUsage
 from open_science.core.files import read, save
 from open_science.core.protocols.components import (
@@ -107,6 +108,14 @@ class Scan(BaseSearchOperationHandler):
                 ),
             )
             if parameters.repairs:
+                if cannbot.active(session):
+                    base = read(previous / "cannbot/baseline.json")
+                    if (
+                        base["parent"] != plan["source"]
+                        or base["operator"] != session.name
+                    ):
+                        raise ValueError("CANNBot compile repair parent changed")
+                    cannbot.Attempt(folder).begin(base)
                 old = session.read_plan(read(previous / "action.json")["plan_id"])
                 plan["experiment"] = old["experiment"]
                 proposal = old.get("proposal")
@@ -140,6 +149,12 @@ class Scan(BaseSearchOperationHandler):
                     attempts.append(past["summary"][:500] if past else None)
                 history = reflection.history(session, n)
                 facts = planning_context(session, plan["source"], n)
+                if cannbot.active(session):
+                    cannbot.Attempt(folder).begin(
+                        cannbot.baseline(
+                            session.name, plan["source"], facts["current_best"]
+                        )
+                    )
                 report = bottleneck.analyze(
                     session.name, facts, history, session.hardware
                 )
@@ -349,6 +364,8 @@ class Scan(BaseSearchOperationHandler):
             result["proposal_id"] = contract.digest(proposal)
         if invalid:
             result["invalid"] = True
+        if cannbot.active(session):
+            cannbot.Attempt(folder).seal(result)
         save(folder / "action.json", result)
         if token is None:
             reflection.reflect(

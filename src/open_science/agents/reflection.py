@@ -64,6 +64,10 @@ def reflect(session, index, outcome, artifacts=None):
     if exp and exp != session.read_plan(a["plan_id"])["experiment"]:
         raise ValueError("changed experiment design")
     row = summarize(session.name, index, a, exp, outcome, artifacts, folder)
+    from open_science.cannbot import workflow as cannbot
+
+    if cannbot.active(session):
+        cannbot.Attempt(folder).finish(row)
     save(folder / "reflection.json", row)
     return row
 

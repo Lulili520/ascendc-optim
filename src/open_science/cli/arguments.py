@@ -47,6 +47,17 @@ def parse_args(argv=None):
 
     p = command(
         "三层 RSI",
+        "cannbot",
+        "OpenRSI 单题调优，使用 CANNBot 与 Claude Code",
+        commands.cannbot,
+    )
+    add_device(p)
+    p.add_argument("operator")
+    p.add_argument("--rounds", type=int, default=5)
+    p.add_argument("--output", type=Path)
+    p.add_argument("--dry-run", action="store_true")
+    p = command(
+        "三层 RSI",
         "iterate",
         "使用已冻结候选和最佳源码执行独立短批次",
         commands.iterate,
@@ -55,8 +66,8 @@ def parse_args(argv=None):
     p.add_argument("generation", type=Path)
     p.add_argument(
         "--profile",
-        choices=["glm54-planning", "qwen38-planning", "qwen38"],
-        help="glm54-planning 和 qwen38-planning 仅用于规划，qwen38 全阶段本地",
+        choices=["cannbot-claude", "glm54-planning", "qwen38-planning", "qwen38"],
+        help="cannbot-claude 使用 Claude Code + GLM-5.4，glm54-planning 和 qwen38-planning 仅用于规划，qwen38 全阶段本地",
     )
     p.add_argument("--rounds", type=int, required=True)
     p.add_argument("--output", type=Path, required=True)
@@ -72,8 +83,8 @@ def parse_args(argv=None):
     p.add_argument("--model", help="冻结 Codex 使用的模型名")
     p.add_argument(
         "--profile",
-        choices=["glm54-planning", "qwen38-planning", "qwen38"],
-        help="glm54-planning 和 qwen38-planning 仅用于规划，qwen38 全阶段本地",
+        choices=["cannbot-claude", "glm54-planning", "qwen38-planning", "qwen38"],
+        help="cannbot-claude 使用 Claude Code + GLM-5.4，glm54-planning 和 qwen38-planning 仅用于规划，qwen38 全阶段本地",
     )
     p.add_argument(
         "--recover-from", type=Path, help="复用兼容实验中因 SDK 中断的初始规划"
@@ -98,7 +109,13 @@ def parse_args(argv=None):
     )
     p.add_argument(
         "--profile",
-        choices=["codex", "glm54-planning", "qwen38-planning", "qwen38"],
+        choices=[
+            "codex",
+            "cannbot-claude",
+            "glm54-planning",
+            "qwen38-planning",
+            "qwen38",
+        ],
         default="codex",
     )
     p = command(

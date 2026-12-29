@@ -1,5 +1,7 @@
 # AscendC Optim
 
+本分支使用 [CANNBot 初始化单轮优化](docs/cannbot.md)，Claude Code 接入 GLM-5.4，外层由 OpenRSI 统一调度三层循环。
+
 OpenRSI 在主控机上规划和实施 AscendC 算子优化，在昇腾设备上验证精度和时延。默认使用 910B2C 的 60 个算子，每题固定 5 个代表用例。每代每题规划 5 轮，全部结束后执行一次 Agent RSI。每两代合并 600 轮记录，自动运行一次 Model RSI，审核并按条件训练策略 LoRA。
 
 ## 快速开始

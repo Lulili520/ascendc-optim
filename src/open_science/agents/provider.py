@@ -13,6 +13,7 @@ from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 GLM_URL = "https://open.bigmodel.cn/api/v1"
+CLAUDE_URL = "https://open.bigmodel.cn/api/anthropic"
 GLM_MODEL = "glm-5.4"
 GLM_KEY = Path("/root/autodl-tmp/.config/openrsi/glm.key")
 
@@ -57,12 +58,14 @@ def account():
 
 
 @contextmanager
-def relay(model, *, local_planner=None, glm=False):
+def relay(model, *, local_planner=None, glm=False, claude=False):
     """One stage, one capability, one model. No arbitrary destinations or headers."""
-    if glm:
+    if glm or claude:
         if model != GLM_MODEL or local_planner is not None:
             raise ValueError("invalid GLM planner")
         settings, url = {"model_reasoning_effort": "medium"}, GLM_URL
+        if claude:
+            url = CLAUDE_URL
         token = glm_key()
     elif local_planner is None:
         settings, url, _ = account()
@@ -82,10 +85,12 @@ def relay(model, *, local_planner=None, glm=False):
             pass
 
         def do_POST(self):
-            if self.path not in (
-                "/responses",
-                "/responses/compact",
-            ) or not hmac.compare_digest(
+            allowed = (
+                ("/v1/messages", "/v1/messages/count_tokens")
+                if claude
+                else ("/responses", "/responses/compact")
+            )
+            if self.path.partition("?")[0] not in allowed or not hmac.compare_digest(
                 self.headers.get("Authorization", "").encode(),
                 ("Bearer " + secret).encode(),
             ):
@@ -98,7 +103,16 @@ def relay(model, *, local_planner=None, glm=False):
                 data = json.loads(body)
                 if not isinstance(data, dict) or data.get("model") != selected:
                     return self.send_error(403)
-                if glm:
+                if claude:
+                    headers = {
+                        "Authorization": "Bearer " + token,
+                        "anthropic-version": self.headers.get(
+                            "anthropic-version", "2023-06-01"
+                        ),
+                    }
+                    if self.headers.get("anthropic-beta"):
+                        headers["anthropic-beta"] = self.headers["anthropic-beta"]
+                elif glm:
                     if self.path != "/responses":
                         return self.send_error(403)
                     headers = {"Authorization": "Bearer " + token}
@@ -170,6 +184,15 @@ def relay(model, *, local_planner=None, glm=False):
         thread = threading.Thread(target=server.serve_forever, args=(0.1,), daemon=True)
         thread.start()
         try:
+            if claude:
+                yield (
+                    "",
+                    {
+                        "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{server.server_port}",
+                        "ANTHROPIC_AUTH_TOKEN": secret,
+                    },
+                )
+                return
             yield (
                 f"model={json.dumps(selected)}\n"
                 f"model_reasoning_effort={json.dumps(settings.get('model_reasoning_effort', 'medium'))}\n"

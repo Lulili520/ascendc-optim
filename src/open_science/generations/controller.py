@@ -7,11 +7,10 @@ from time import monotonic
 
 from open_science import PROJECT
 from open_science.agents.runner import (
-    MIXED,
-    MODEL,
     check_profile,
     preflight,
     profile_for,
+    profile_model,
     runtime_config,
     stage_models,
 )
@@ -432,7 +431,7 @@ def iterate(root, source, device, rounds, *, dry_run=False, profile=None):
     selected = profile or profile_for(state)
     if selected:
         plan["profile"] = selected
-    model = MODEL if profile and profile not in MIXED else state.model
+    model = profile_model(profile, state.model)
     plan.update(
         model=model,
         runtime=runtime_config(selected),

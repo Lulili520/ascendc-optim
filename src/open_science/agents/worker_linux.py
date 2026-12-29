@@ -1,4 +1,4 @@
-"""Run only in a fresh, already unprivileged interpreter, before starting Codex."""
+"""Run only in a fresh, already unprivileged interpreter, before starting a CLI."""
 
 import ctypes
 import os
@@ -74,7 +74,7 @@ if __name__ == "__main__":
         restrict(Path(sys.argv[1]))
     except OSError as exc:
         raise SystemExit(f"worker_linux.py failed to enforce Landlock: {exc}") from exc
-    if sys.argv[2] == "check":
+    if sys.argv[2] in ("check", "claude-check"):
         try:
             Path("/etc/hostname").read_bytes()
         except PermissionError:
@@ -91,7 +91,12 @@ if __name__ == "__main__":
             ],
             check=True,
         )
+        if sys.argv[2] == "claude-check":
+            os.execv("/opt/openrsi-agent/bin/claude", ["claude", "--version"])
         os.execv("/opt/openrsi-agent/bin/codex", ["codex", "--version"])
+    if sys.argv[2] == "claude":
+        binary = "/opt/openrsi-agent/bin/claude"
+        os.execv(binary, [binary, *sys.argv[3:]])
     if sys.argv[2] not in ("response", "source"):
         raise SystemExit("unexpected stage permissions")
     # Only replace nested Bubblewrap after both UID and Landlock checks succeeded.
