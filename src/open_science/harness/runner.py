@@ -416,6 +416,17 @@ def _invoke(
         )
         # A fresh interpreter drops privileges before running the Landlock helper.
         worker = Path(__file__).with_name("worker_linux.py").read_text()
+        if claude_args:
+            from .trajectory import Trace
+
+            trace = Trace(
+                log, model, (auth["ANTHROPIC_AUTH_TOKEN"], provider.glm_key())
+            )
+            before = {
+                dst: dst.read_text(errors="replace")
+                for _, dst in outputs
+                if stage and "op_kernel" in dst.parts
+            }
         with subprocess.Popen(
             [
                 "/usr/bin/python3",
@@ -435,11 +446,18 @@ def _invoke(
             stdin=subprocess.PIPE,
             text=True,
             stdout=subprocess.PIPE if claude_args else log,
-            stderr=log if claude_args else subprocess.STDOUT,
+            stderr=subprocess.PIPE if claude_args else subprocess.STDOUT,
             start_new_session=True,
         ) as proc:
             try:
-                streams = proc.communicate(message, timeout=timeout or 1800)
+                if claude_args:
+                    response = trace.stream(proc, message, log, timeout or 1800)
+                else:
+                    proc.communicate(message, timeout=timeout or 1800)
+            except BaseException as exc:
+                if claude_args:
+                    trace.write("interrupted", error=type(exc).__name__)
+                raise
             finally:
                 # A tool must not outlive its stage or race the export.
                 with suppress(ProcessLookupError):
@@ -455,8 +473,11 @@ def _invoke(
                 output,
                 outputs if stage else [],
                 auth["ANTHROPIC_AUTH_TOKEN"],
-                streams[0],
+                response,
             )
+            if not proc.returncode:
+                trace.edits(before)
+            trace.write("exit", returncode=proc.returncode)
         return proc
 
 

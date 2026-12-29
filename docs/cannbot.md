@@ -56,3 +56,12 @@
 - `analysis.md`、`implementation.md`、`contract.md` 来自 `plugins-official/ops-perf-optimize/skills/` 下的分析、实施与工作流契约。仅将适用段落写入初代技能。
 - `effects.py` 从同插件的 `summarize_performance_effects.py` 提取逐例分类函数与常量。
 - [operator.yaml](../src/open_science/cannbot/operator.yaml) 和 [workflow.py](../src/open_science/cannbot/workflow.py) 定义适配本项目的任务图与 OpenRSI 交接逻辑。
+
+## Claude Code 对话轨迹
+
+每次调用按事件追加 JSONL，重试使用新的 `call_id`，同一次调用按 `seq` 排序。实验目录受主控权限保护，轨迹与实验一同保留。
+
+- 算子阶段写入 `generation_NNN/operators/<算子>/attempts/<编号>/trajectory/`。文件包括 `planning.jsonl`、`implementation.jsonl`、`compile_fix.jsonl` 和 `critic.jsonl`，仅在实际调用时产生。
+- 代末归纳与修订写入 `generation_NNN/trajectory/evolution.jsonl`。单题实验从 `operators/` 开始查找。
+- 记录发给 CLI 的提示、公开回复、工具调用和返回、时间、用量与退出状态。已导出源码的差异记为 `source_diff`。若进程中断，已写入事件仍可读取。没有 `exit` 的调用可能仍在运行或意外中断。
+- 不保存模型内部思考，不启用 Claude Code 原生会话恢复。敏感字段和认证令牌经过过滤，记录仍可能含源码、路径和诊断信息，分享前请复核。
