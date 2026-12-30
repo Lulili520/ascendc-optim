@@ -1,5 +1,10 @@
 # AscendC Optim
 
+| 框架 | Git 分支 |
+|---|---|
+| OpenRSI + Claude Code + CANNBot | `main`（当前分支） |
+| OpenRSI + Codex | [`archive/openrsi-codex`](https://github.com/Lulili520/ascendc-optim/tree/archive/openrsi-codex) |
+
 `main` 统一维护 [CANNBot 单轮优化](docs/cannbot.md)、Claude Code 执行环境和 OpenRSI 三层循环。GLM 和 Qwen 共用同一套代码，通过 `--profile` 切换。
 
 OpenRSI 在主控机上规划和实施 AscendC 算子优化，在昇腾设备上验证精度和时延。默认使用 910B2C 的 60 个算子，每题固定 5 个代表用例。每代每题规划 5 轮，全部结束后执行一次 Agent RSI。每两代合并 600 轮记录，自动运行一次 Model RSI，审核并按条件训练策略 LoRA。
@@ -85,8 +90,3 @@ ascendc-optim/
 ## 知识迭代
 
 用 `./cannbench.sh learn runs` 预览已验证的经验，追加 `--publish` 发布给后续实验。冲突提示自动停用，支持独立复测与版本回滚。参阅[知识与实验记忆](docs/knowledge.md)。
-
-
-## 历史版本
-
-日常开发使用 `main`。`archive/openrsi-codex` 保留整合前的 Codex 框架，`archive/legacy` 保留早期版本。早期算子优化和 Qwen 训练数据分支的原始提交分别由标签 `legacy/operator-optimization` 和 `legacy/qwen3-training-data` 保留。
