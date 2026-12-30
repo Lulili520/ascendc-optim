@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from open_science.ascendc import panel
@@ -26,3 +28,12 @@ def test_registry_rejects_tampering(tmp_path):
     path.write_bytes(b"modified")
     with pytest.raises(ValueError, match="registry changed"):
         panel.load_registry(path, panel.ORIGINAL)
+
+
+def test_all_official_ranges_survive_strict_transport():
+    for row in panel.registry().values():
+        for item in row["cases"]:
+            payload = dict(meta_json=json.dumps(item["meta"]), receipt=item["receipt"])
+            transmitted = json.loads(json.dumps(payload, allow_nan=False))
+            restored = paired.unpack(transmitted)
+            assert paired.c.digest(restored) == paired.c.digest(item)

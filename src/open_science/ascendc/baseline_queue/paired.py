@@ -32,7 +32,7 @@ worker.check(c.device_version()==q['worker'],'worker changed')
 worker.check((logical,card) in ((2,4),(3,5)) and hardware.device_identity(logical)['physical_npu']==card,'unexpected NPU')
 stage.LOCK.parent.mkdir(parents=True,exist_ok=True)
 with stage.LOCK.open('a+') as shared, (stage.LOCK.parent / f'baseline.{card}.lock').open('a+') as own, contextlib.redirect_stdout(sys.stderr):
- fcntl.flock(own,fcntl.LOCK_EX|fcntl.LOCK_NB)
+ fcntl.flock(own,fcntl.LOCK_EX)
  fcntl.flock(shared,fcntl.LOCK_SH)
  stage.LOCK=stage.LOCK.with_name(f'device_validation.npu{card}.lock')
  spec,hw=worker.probe(dict(q,case=q['cases'][0],baseline=True))
@@ -53,19 +53,30 @@ with stage.LOCK.open('a+') as shared, (stage.LOCK.parent / f'baseline.{card}.loc
    worker.check(c.evidence_hash(project)==report['latency']['evidence_sha256'],'CSV changed')
    report.pop('path',None)
    c.write(folder/'v0-receipt.json',report)
-   print('CASE='+json.dumps(dict(meta=meta,receipt=report),allow_nan=False),file=sys.__stdout__,flush=True)
+   print('CASE='+json.dumps(dict(meta_json=json.dumps(meta),receipt=report),allow_nan=False),file=sys.__stdout__,flush=True)
    (project/'precision/inputs.pt').unlink(missing_ok=True)
 """
 
 
+def unpack(data):
+    # As in worker.probe, preserve NaN/Infinity in official value_range
+    # inside a string. All measurements still require strict JSON.
+    if "meta_json" in data:
+        return dict(meta=json.loads(data["meta_json"]), receipt=data["receipt"])
+    return data
+
+
 def validate(row, case, logical, data):
+    data = unpack(data)
     meta = data["meta"]
     runtime = meta["runtime"]
     identity = runtime["identity"]
     if (identity["physical_npu"], identity["logical_device"]) != (
         CARDS[logical],
         logical,
-    ) or c.spec(c.entry(row["operator"]), case, runtime, row["provider"]) != meta:
+    ) or c.digest(
+        c.spec(c.entry(row["operator"]), case, runtime, row["provider"])
+    ) != c.digest(meta):
         raise ValueError("incorrect V0 identity")
     return verify(
         data["receipt"],
@@ -189,16 +200,14 @@ def main():
             case = target["case"]
             data = read(root / "results" / name / f"{case}.json")
             validate(row, case, owners[name], data)
-            cases.append(data)
+            cases.append(unpack(data))
         if (
             len(cases) != 5
             or len({c.digest(item["meta"]["runtime"]) for item in cases}) != 1
         ):
             raise ValueError(name)
         result[name] = dict(row, cases=cases)
-    raw = gzip.compress(
-        json.dumps(result, allow_nan=False, ensure_ascii=False).encode(), mtime=0
-    )
+    raw = gzip.compress(json.dumps(result, ensure_ascii=False).encode(), mtime=0)
     digest = sha(raw)
     dst = c.ROOT / "runs/ascendc" / ("v0-" + digest + ".json.gz")
     with tempfile.NamedTemporaryFile(dir=dst.parent, delete=False) as f:

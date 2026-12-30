@@ -45,7 +45,9 @@ def registry():
             if (identity["logical_device"], identity["physical_npu"]) != (
                 2 + i % 2,
                 4 + i % 2,
-            ) or dict(meta, runtime=prior["meta"]["runtime"]) != prior["meta"]:
+            ) or c.digest(dict(meta, runtime=prior["meta"]["runtime"])) != c.digest(
+                prior["meta"]
+            ):
                 raise ValueError("different V0 device or case")
             verify(
                 current["receipt"],
