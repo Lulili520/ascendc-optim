@@ -1,0 +1,23 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "files.exclude": {
+    "**/__pycache__": true,
+    "src/*.egg-info": true,
+    ".cache": true,
+    ".venv": true
+  },
+  "files.watcherExclude": {
+    "**/.venv/**": true,
+    "**/.cache/**": true,
+    "**/kernel/**": true,
+    "**/repositories/*/.git/**": true
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "cannbench.sh": "run.py, submit.sh, configure.sh",
+    "pyproject.toml": ".gitignore",
+    "qwen38.sh": "qwen38_*.py",
+    "*.svg": "${capture}.pdf, ${capture}.png"
+  }
+}
