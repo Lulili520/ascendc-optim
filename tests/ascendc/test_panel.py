@@ -8,7 +8,7 @@ from open_science.ascendc import panel
 from open_science.ascendc.live import Live
 from open_science.ascendc.performance_context import planning_context
 from open_science.core.protocols.errors import EvaluationError
-from open_science.experiments.controller import run
+from open_science.operator_rsi.controller import run
 
 
 class ProbeOnly:

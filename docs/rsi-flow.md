@@ -1,5 +1,7 @@
 # OpenRSI 算子优化与 Agent 自学习
 
+本分支使用 [CANNBot 初始化单轮优化](cannbot.md)，Claude Code 接入 GLM-5.4，外层由 OpenRSI 统一调度三层循环。
+
 [流程速览](#流程速览) · [运行架构](#运行架构) · [单轮优化](#单轮优化) · [真机验收](#真机验收) · [实验复盘](#实验复盘) · [代际学习](#代际学习) · [运行与排查](#运行与排查)
 
 ## 流程速览
@@ -10,7 +12,7 @@
 
 在 Ascend 910B2C 上核验初始源码 V0、精度和时延。每个算子从 20 个公开用例中固定选取 5 个代表用例。已有结果须与源码、设备、用例和测量协议匹配才能复用。**基线采集不占优化轮次。**
 
-GPT 和本地 Qwen 共用 Codex Harness、低权限账号和 Landlock 文件访问限制。模型负责规划与实施，OpenRSI 控制器负责版本管理、调度和验收。
+默认由 Claude Code 调用 GLM-5.4。CANNBot 与模型执行工具分开配置。模型负责规划与实施，OpenRSI 控制器负责版本管理、调度和验收。
 
 ### 每轮怎样优化算子
 
@@ -43,7 +45,7 @@ GPT 和本地 Qwen 共用 Codex Harness、低权限账号和 Landlock 文件访�
 在项目根目录执行。以下命令只做自检或预览。
 
 ```bash
-./cannbench.sh agent-check
+./cannbench.sh agent-check --profile cannbot-claude
 ./cannbench.sh agent-check --profile qwen38
 ./cannbench.sh generations --dry-run
 ./cannbench.sh generations --profile qwen38 --dry-run
@@ -59,7 +61,7 @@ GPT 和本地 Qwen 共用 Codex Harness、低权限账号和 Landlock 文件访�
 
 [三层循环图](visuals/openrsi-three-loops.html) · [单页 PDF](visuals/figures/openrsi-three-loops.pdf)
 
-点击交互图中的节点可查看证据、判定规则和产物。控制器先汇总时延与历史实验并生成候选瓶颈，策略 Agent 再结合算子源码完成瓶颈分析和方案选择。Qwen3.8-27B 仅用于策略 Agent，实施、编译修复、独立复核与经验归纳沿用 Codex 默认模型。通过 `--profile qwen38-planning` 启用此分工，`--profile qwen38` 仍会影响全部阶段。C 层每两代自动执行一次[策略 SFT 流程](model-rsi.md)，通过审核并满足数据门槛后训练 LoRA 候选。遇到同类错误，先核实知识库是否有正确依据，再检查当轮是否检索到该依据。如果正确证据已经送达而模型仍在不同算子上反复误用，才考虑训练。按算子族和源码谱系划分训练与留出数据，验证候选模型时固定 Agent 配置。
+点击交互图中的节点可查看证据、判定规则和产物。控制器先汇总时延与历史实验并生成候选瓶颈，策略 Agent 再结合算子源码完成瓶颈分析和方案选择。图中展示可选的 Qwen 分工。该配置下 Qwen3.8-27B 仅用于策略 Agent，实施、编译修复、独立复核与经验归纳沿用 Codex 默认模型。通过 `--profile qwen38-planning` 启用此分工，`--profile qwen38` 仍会影响全部阶段。C 层每两代自动执行一次[策略 SFT 流程](model-rsi.md)，通过审核并满足数据门槛后训练 LoRA 候选。遇到同类错误，先核实知识库是否有正确依据，再检查当轮是否检索到该依据。如果正确证据已经送达而模型仍在不同算子上反复误用，才考虑训练。按算子族和源码谱系划分训练与留出数据，验证候选模型时固定 Agent 配置。
 
 系统同时维护两条版本线。**算子版本**由真机精度和时延决定，**Agent 版本**由整代实验表现决定。即使下一代换回旧 Agent，已通过验收的算子补丁仍可继续使用。
 
@@ -81,20 +83,21 @@ GPT 和本地 Qwen 共用 Codex Harness、低权限账号和 Landlock 文件访�
 
 | 组件             | 责任                                                 | 代码入口                                                                                               |
 | ---------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| OpenRSI 控制器   | 分配任务、恢复版本、管理预算、校验产物、判定是否接受 | [代际调度](../src/open_science/generations/controller.py)                                               |
-| Codex Harness    | 组织模型上下文、调用工具、执行 Shell 和文件操作      | [统一执行器](../src/open_science/agents/runner.py)                                                      |
-| 规划 Agent       | 阅读源码和实验记录，提出可验证的修改方案             | [规划入口](../src/open_science/agents/idea.py)                                                          |
-| 实施与修复 Agent | 在子版本中实现冻结方案，按编译器证据修复             | [实施入口](../src/open_science/agents/execute.py)                                                       |
+| OpenRSI 控制器   | 分配任务、恢复版本、管理预算、校验产物、判定是否接受 | [代际调度](../src/open_science/openrsi.py)                                               |
+| Harness    | 组织模型上下文、调用工具、执行 Shell 和文件操作      | [统一执行器](../src/open_science/harness/runner.py)                                                      |
+| 规划 Agent       | 阅读源码和实验记录，提出可验证的修改方案             | [规划入口](../src/open_science/cannbot/idea.py)                                                          |
+| 实施与修复 Agent | 在子版本中实现冻结方案，按编译器证据修复             | [实施入口](../src/open_science/cannbot/execute.py)                                                       |
 | NPU 工作进程     | 真实构建、加载动态库、执行官方精度检查与计时         | [设备流程](cannbench_local.md)                                                                          |
-| 反思与归纳       | 记录逐轮偏差，整代结束后复核经验并形成候选           | [反思](../src/open_science/agents/reflection.py) · [归纳](../src/open_science/generations/evolution.py) |
+| 反思与归纳       | 记录逐轮偏差，整代结束后复核经验并形成候选           | [反思](../src/open_science/cannbot/reflection.py) · [归纳](../src/open_science/agent_rsi/evolution.py) |
 
 ### 模型切换与权限
 
-默认 OpenAI 模型和本地 Qwen 使用同一个 Codex Harness。规划、实施、编译修复、独立复核和代末归纳均由统一执行器启动。每个算子有独立上下文，规划和实施分开执行。
+新建代际实验使用 CANNBot 算子流程。默认由 Claude Code 调用 GLM-5.4，也可选择 Codex 执行器。规划、实施、编译修复、独立复核和代末归纳均由统一执行器启动。每个算子有独立上下文，规划和实施分开执行。
 
-- **默认 Codex** 使用主控登录信息。每次调用由主控启动临时回环转发服务，限制允许的模型和请求路径。工作目录中没有主账号的登录文件。主控登录过期时需要重新认证。
+- **Claude Code** 使用智谱 Coding Plan，经主控转发请求。详见[CANNBot 配置](cannbot.md)。
+- **Codex** 使用主控登录信息。每次调用由主控启动临时回环转发服务，限制允许的模型和请求路径。工作目录中没有主账号的登录文件。主控登录过期时需要重新认证。
 - **本地 Qwen** 直接连接 `http://127.0.0.1:8000/v1`，模型名为 `Qwen3.8-27B`，配置窗口为 131,072 个 Token。服务不可用时不会自动切换到云端。
-- **共同执行环境** 由主控创建临时副本，清除附加组并切换至 `openrsi-agent`，启用 Landlock 和禁止提权设置后才启动 Codex。这样可以避免在受限容器中重复创建 Bubblewrap 所需的 Namespace。隔离失败时停止执行。
+- **共同执行环境** 由主控创建临时副本，清除附加组并切换至 `openrsi-agent`，启用 Landlock 和禁止提权设置后才启动模型执行工具。这样可以避免在受限容器中重复创建 Bubblewrap 所需的 Namespace。隔离失败时停止执行。
 - **产物边界** 规划阶段只回收提案和资源证明，实施阶段只回收已有 Kernel 源文件与实施记录。独立复核和归纳只接收文本及可选的输出格式约束。文件系统限制不提供网络隔离。
 
 模型切换参数目前接入 `generations` 和 `iterate`。普通单题与批量任务沿用默认模型。新增模型需要接入对应的推理配置、认证和自检，可以复用现有工具与评测流程。
@@ -334,14 +337,17 @@ Exp 共规划 3 轮，留下 4 条尝试记录。第一次编译失败，修复�
 
 ### 启动和续跑
 
-先完成文档开头的自检与预览。以下示例会访问真机。主控需配置可批量登录的 SSH 别名、远端工作目录和可用模型。两个后端按实验目的选一个，使用独立输出目录。
+先完成文档开头的自检与预览。以下示例会访问真机。主控需配置可批量登录的 SSH 别名、远端工作目录和可用模型。根据实验目的选择一个后端，使用独立输出目录。
 
 ```bash
 # 首次部署到新设备目录时执行
 ./cannbench.sh deploy --host "${ASCEND_HOST:?}" --remote-root "${ASCEND_REMOTE_ROOT:?}"
 ./cannbench.sh check --host "$ASCEND_HOST" --remote-root "$ASCEND_REMOTE_ROOT"
 
-# 默认 Codex 后端
+# 默认 CANNBot 和 Claude Code
+./cannbench.sh generations --cycles 1 --host "$ASCEND_HOST" --output runs/ascendc/cannbot-g1
+
+# 或显式选择 Codex 模型
 ./cannbench.sh generations --model "${RSI_MODEL:?}" --cycles 1 \
   --host "$ASCEND_HOST" --remote-root "$ASCEND_REMOTE_ROOT" \
   --output runs/ascendc/codex-g1

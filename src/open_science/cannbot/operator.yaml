@@ -1,0 +1,48 @@
+workflow: ops-perf-optimize-openrsi
+max_parallel: 1
+max_rollbacks: 0
+nodes:
+  - &node
+    id: baseline
+    task_type: normal
+    title: 核验五例基线
+    executor: controller
+    verifier: controller
+    depends_on: []
+    goal: [确认父版和固定 V0 的五例身份、时延与设备绑定]
+    approach: [复用已核验的 OpenRSI 证据]
+    acceptance: [五例顺序一致，父版源码指纹一致，每例时延有效]
+    out_of_scope: [重复计时，重选用例，修改测量协议]
+    max_retries: 0
+    on_exhaust: exit
+  - <<: *node
+    id: analysis
+    title: ops-perf-analysis
+    executor: claude
+    depends_on: [baseline]
+    goal: [逐例解释关键路径，选择一个有证据的优化方向]
+    approach:
+      - 根据源代码、形状和硬件恢复完整数据流，按逐例变化和已试方案排除伪收益。
+      - 逐例区分受益路径、回退路径与额外开销，缺少硬件计数器时明确证据局限。
+      - 用 V3 design 和 planning 表达实施契约。无确定方案时返回有排除依据的空策略。
+    acceptance: [控制器静态复核源码、资源、工作量、五例预测及适用边界]
+    out_of_scope: [改写源码，编译，调用设备，伪造计数器]
+  - <<: *node
+    id: implementation
+    title: ops-perf-implementation
+    executor: claude
+    depends_on: [analysis]
+    goal: [严格实施已冻结的方案，空策略不产生子版本]
+    approach:
+      - 只在子版本已有 op_kernel 源文件内实施，遵守 implementation_mode=exact 和 substitution_policy=forbidden。
+      - 根据任务约束维护 implementation.json，执行本地静态校验。编译修复仅处理已提供的错误。
+    acceptance: [控制器核验实际修改范围，记录官方编译、五例精度和时延结果或对应失败原因]
+    out_of_scope: [替换策略，修改 Host 和测试契约，直接运行设备，写回原工程]
+  - <<: *node
+    id: integration
+    title: ops-perf-postprocess
+    depends_on: [implementation]
+    goal: [向 OpenRSI 交回本轮结果与逐例证据]
+    approach: [按父版和固定 V0 分别计算逐例变化，采纳结论由 OpenRSI 决定]
+    acceptance: [回执绑定当前方案，未计时的失败尝试不生成性能数据]
+    out_of_scope: [重复验收，修改最佳版本，启动下一轮]

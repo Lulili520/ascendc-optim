@@ -67,7 +67,7 @@ start() {
         --middleware qwen38_compat.CodexCompat --enforce-eager)
     if [[ -n ${OPENRSI_PLANNER_ADAPTER:-} ]]; then
         local adapter_id
-        adapter_id=$(PYTHONPATH="$root/src" "$venv/bin/python" -m open_science.training.state \
+        adapter_id=$(PYTHONPATH="$root/src" "$venv/bin/python" -m open_science.model_rsi.state \
             "$OPENRSI_PLANNER_ADAPTER" "$model")
         args+=(--enable-lora --max-lora-rank 16 --lora-modules "$adapter_id=$(realpath "$OPENRSI_PLANNER_ADAPTER")")
     fi

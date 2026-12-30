@@ -33,18 +33,18 @@
 
 ## 统一执行环境
 
-默认 Codex 和本地模型共用一条流程。普通算子任务没有冻结 Agent 时，工作进程从项目目录复制四层输入。有冻结 Agent 时使用其归档副本。规划、实施和编译修复只回收指定文件。Critic 与归纳只回收文本结果。隔离检查失败时直接停止，不重试提权，也不切换后端。
+本分支代际实验默认使用 [CANNBot 与 Claude Code](cannbot.md)，五个 Agent 阶段使用 GLM-5.4。普通算子任务没有冻结 Agent 时，工作进程从项目目录复制四层输入。有冻结 Agent 时使用其归档副本。规划、实施和编译修复只回收指定文件。Critic 与归纳只回收文本结果。隔离检查失败时直接停止，不重试提权，也不切换后端。
 
 ```bash
-./cannbench.sh agent-check
+./cannbench.sh agent-check --profile cannbot-claude
 ./cannbench.sh agent-check --profile qwen38
 ```
 
-模型选择只影响推理地址、认证与模型参数。新增后端应在 `agents/runner.py` 注册配置和自检，复用 `_invoke` 和 `worker_linux.py`。默认后端的认证转发位于 `agents/provider.py`。当前已接入内置 OpenAI 模型和本地 Qwen。
+配置同时决定执行工具、模型及认证方式。新增后端应在 `harness/runner.py` 注册配置和自检，复用 `_invoke` 和 `worker_linux.py`。默认后端的认证转发位于 `harness/provider.py`。Codex CLI 和本地 Qwen 仍可单独选择。
 
 ## 本地 Qwen 执行
 
-[安装并自检低权限工作进程](../deploy/README.md#将本地模型接入-openrsi)。沿用 Codex CLI，由主控统一选择后端。使用 `--profile qwen38` 自动补齐模型名，单独指定 `--model Qwen3.8-27B` 也会选中本地配置。冲突参数会在启动前报错。默认模型使用主控 Codex 登录和单次任务认证转发，本地服务故障不会自动切换到其他模型。
+[安装并自检低权限工作进程](../deploy/README.md#将本地模型接入-openrsi)。沿用 Codex CLI，由主控统一选择后端。使用 `--profile qwen38` 自动补齐模型名，单独指定 `--model Qwen3.8-27B` 也会选中本地配置。冲突参数会在启动前报错。使用 OpenAI 模型时读取主控 Codex 登录和单次任务认证转发，本地服务故障不会自动切换到其他模型。
 
 ```bash
 # 以下仅预览，不会启动模型推理、SSH 或设备评测
