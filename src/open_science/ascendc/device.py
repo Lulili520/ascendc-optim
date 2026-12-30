@@ -12,8 +12,6 @@ from pathlib import Path
 
 from .contract import device_version
 
-QWEN_ROOT = "/data/lu/ascendc-optim/device-qwen38-23-v1"
-
 
 class Device:
     def __init__(self, host, checkout):
@@ -29,25 +27,13 @@ class Device:
             else []
         )
 
-    def activation(self):
-        pool = (
-            "export ASCEND_RT_VISIBLE_DEVICES=2,3; "
-            if self.host and self.checkout == QWEN_ROOT
-            else ""
-        )
-        return (
+    def request(self, request):
+        command = (
             "set -e; cd "
             + shlex.quote(self.checkout)
             + "; source /data/lu/activate_evokernel.sh >&2; "
-            + pool
             + 'export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"; '
-        )
-
-    def request(self, request):
-        if self.checkout == QWEN_ROOT and request.get("logical_device") not in (2, 3):
-            raise ValueError("dedicated Qwen checkout requires logical device 2 or 3")
-        command = (
-            self.activation() + "exec python -B -m open_science.ascendc.npu.worker"
+            + "exec python -B -m open_science.ascendc.npu.worker"
         )
         argv = ["bash", "-lc", command]
         if self.host:

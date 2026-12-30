@@ -66,15 +66,10 @@
 - 记录发给 CLI 的提示、公开回复、工具调用和返回、时间、用量与退出状态。已导出源码的差异记为 `source_diff`。若进程中断，已写入事件仍可读取。没有 `exit` 的调用可能仍在运行或意外中断。
 - 不保存模型内部思考，不启用 Claude Code 原生会话恢复。敏感字段和认证令牌经过过滤，记录仍可能含源码、路径和诊断信息，分享前请复核。
 
-## Qwen 独立双卡实验
+## Qwen 实验
 
-在独立工作树中设置 `ASCEND_HOST` 为已配置的 SSH 别名，按需设置 `ASCEND_SSH_CONFIG`。本地 Qwen 服务须在 `127.0.0.1:8000` 提供 Messages 接口。首次使用前确认逻辑卡 2、3 对应物理卡 4、5 且未分配给其他作业，部署到专用目录。
+设置 `ASCEND_HOST` 为 SSH 别名，按需设置 `ASCEND_SSH_CONFIG`。本地 Qwen 服务须在 `127.0.0.1:8000` 提供 Messages 接口。运行 `./deploy/qwen_rsi.sh` 启动或恢复两代实验。
 
-```bash
-./cannbench.sh deploy --host "$ASCEND_HOST" --remote-root /data/lu/ascendc-optim/device-qwen38-23-v1
-./deploy/qwen_rsi.sh
-```
-
-中断后只需重跑第二条命令。每卡串行处理 30 题，按原 V0 的源码和用例顺序复核已有回执，补采缺失项。回执保存在 `runs/ascendc/qwen-v0-23/results/<算子>/<用例>.json`。全部 300 例通过后，控制器按摘要加载新基线，在 `runs/ascendc/qwen-rsi-23` 启动两代实验。不得把不同卡池的时延直接比较。
+直接复用 `ports/910b2c/v0.json.gz` 的源码和 300 例真机回执。按原设备绑定与 GLM 共用验证锁，实验记录单独保存在 `runs/ascendc/qwen-rsi-v1`。启动时核验环境和基线身份，不重新采集 V0。
 
 `cannbot-qwen38` 保留 Claude Code，以本地 Qwen 执行规划、实施、编译修复、批评与经验归纳。Model RSI 仍使用独立教师和审核流程。

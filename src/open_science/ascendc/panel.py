@@ -3,8 +3,6 @@
 import gzip
 import json
 import math
-import os
-import re
 from functools import lru_cache
 
 from open_science.core.files import sha
@@ -13,53 +11,16 @@ from . import contract as c
 from .evaluator import require, verify
 from .patches import normalize
 
-ORIGINAL = "c6860a1d7646594e656770f911fcaf91bfa747914413006ac7125bd1edce4344"
-V0 = os.environ.get("OPENRSI_V0_SHA256", ORIGINAL)
+V0 = "c6860a1d7646594e656770f911fcaf91bfa747914413006ac7125bd1edce4344"
 PORTS = c.ROOT / "ports/910b2c"
-
-
-def load_registry(path, digest):
-    data = path.read_bytes()
-    if sha(data) != digest:
-        raise ValueError("910B2C V0 registry changed")
-    return json.loads(gzip.decompress(data))
 
 
 @lru_cache(maxsize=1)
 def registry():
-    original = load_registry(PORTS / "v0.json.gz", ORIGINAL)
-    if V0 == ORIGINAL:
-        return original
-    if not re.fullmatch("[a-f0-9]{64}", V0):
-        raise ValueError("invalid V0 digest")
-    fresh = load_registry(c.ROOT / "runs/ascendc" / f"v0-{V0}.json.gz", V0)
-    if set(fresh) != set(original):
-        raise ValueError("different operator coverage")
-    for i, (name, old) in enumerate(original.items()):
-        new = fresh[name]
-        if dict(new, cases=old["cases"]) != old:
-            raise ValueError("different V0 source")
-        for current, prior in zip(new["cases"], old["cases"], strict=True):
-            meta = current["meta"]
-            identity = meta["runtime"]["identity"]
-            if (identity["logical_device"], identity["physical_npu"]) != (
-                2 + i % 2,
-                4 + i % 2,
-            ) or c.digest(dict(meta, runtime=prior["meta"]["runtime"])) != c.digest(
-                prior["meta"]
-            ):
-                raise ValueError("different V0 device or case")
-            verify(
-                current["receipt"],
-                dict(
-                    operator=name,
-                    case=meta["case_id"],
-                    soc=meta["runtime"]["soc"],
-                    measurement_id=c.digest(meta),
-                    fingerprint=new["source_fingerprint"],
-                ),
-            )
-    return fresh
+    data = (PORTS / "v0.json.gz").read_bytes()
+    if sha(data) != V0:
+        raise ValueError("910B2C V0 registry changed")
+    return json.loads(gzip.decompress(data))
 
 
 def resolve(name):
