@@ -307,9 +307,14 @@ def iterate(root, source, device, rounds, *, dry_run=False, profile=None):
         )
 
 
-def single(operator, rounds, device, output=None, *, dry_run=False):
+def single(operator, rounds, device, output=None, *, dry_run=False, profile=None):
     """Run the same operator loop as a generation without evolving the Agent."""
-    from open_science.harness import provider, runner
+    from open_science.harness import runner
+
+    profile = profile or runner.CLAUDE
+    if profile not in runner.CLAUDE_PROFILES:
+        raise ValueError("expected Claude Code profile")
+    model = runner.profile_model(profile, None)
 
     if not 1 <= rounds <= c.PLANNING_ROUNDS:
         raise ValueError(f"轮数应在 1 至 {c.PLANNING_ROUNDS} 之间")
@@ -321,9 +326,9 @@ def single(operator, rounds, device, output=None, *, dry_run=False):
         operator_workflow=workflow.identity(),
         rounds=rounds,
         targets=panel.targets(base),
-        profile=runner.CLAUDE,
-        model=provider.GLM_MODEL,
-        runtime=runner.runtime_config(runner.CLAUDE),
+        profile=profile,
+        model=model,
+        runtime=runner.runtime_config(profile),
         host=device.host,
         remote_root=str(device.checkout),
         controller=c.tree_hash(PROJECT / "src/open_science"),
@@ -332,7 +337,7 @@ def single(operator, rounds, device, output=None, *, dry_run=False):
         return plan
     if not output:
         raise ValueError("请指定独立的 --output 目录")
-    runner.preflight(runner.CLAUDE)
+    runner.preflight(profile)
     root = output.resolve()
     root.mkdir(parents=True, exist_ok=True)
     with (root / "generation.lock").open("a+") as lock:
@@ -342,7 +347,7 @@ def single(operator, rounds, device, output=None, *, dry_run=False):
             state = State(
                 root / "initial",
                 read(manifest)["initial"],
-                provider.GLM_MODEL,
+                model,
                 rounds=rounds,
             )
             state.check()
@@ -350,7 +355,7 @@ def single(operator, rounds, device, output=None, *, dry_run=False):
             if any(p.name != "generation.lock" for p in root.iterdir()):
                 raise ValueError("请选择独立实验目录")
             state = replace(
-                freeze(root / "initial", provider.GLM_MODEL, profile=runner.CLAUDE),
+                freeze(root / "initial", model, profile=profile),
                 rounds=rounds,
             )
         once(manifest, dict(plan, initial=state.id))

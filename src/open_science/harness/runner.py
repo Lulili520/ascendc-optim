@@ -18,11 +18,13 @@ from open_science.core.protocols.errors import ComponentError
 from open_science.harness import provider
 
 CLAUDE = "cannbot-claude"
+CLAUDE_QWEN = "cannbot-qwen38"
+CLAUDE_PROFILES = (CLAUDE, CLAUDE_QWEN)
 LOCAL = "qwen38"
 PLANNER = "qwen38-planning"
 GLM = "glm54-planning"
 MIXED = (PLANNER, GLM)
-MODEL = "Qwen3.8-27B"
+MODEL = provider.QWEN_MODEL
 CONTEXT = 131072
 PROVIDER = {
     "name": "Local Qwen",
@@ -46,6 +48,19 @@ def profile_for(state):
 
 
 def runtime_config(profile=LOCAL):
+    if profile == CLAUDE_QWEN:
+        return dict(
+            runtime="claude-code",
+            model=MODEL,
+            provider=dict(base_url=provider.QWEN_URL, wire_api="messages"),
+            context=CONTEXT,
+            worker="openrsi-agent",
+            isolation="landlock",
+            authentication="local-relay",
+            temperature=0.1,
+            max_tokens=8192,
+            enable_thinking=False,
+        )
     if profile == CLAUDE:
         return dict(
             runtime="claude-code",
@@ -129,13 +144,13 @@ def default_codex_model():
 def profile_model(profile, default):
     if profile == CLAUDE:
         return provider.GLM_MODEL
-    return MODEL if profile == LOCAL else default
+    return MODEL if profile in (LOCAL, CLAUDE_QWEN) else default
 
 
 def check_profile(profile, model):
-    if profile == CLAUDE:
-        if model != provider.GLM_MODEL:
-            raise ValueError("cannbot-claude requires glm-5.4")
+    if profile in CLAUDE_PROFILES:
+        if model != profile_model(profile, None):
+            raise ValueError(f"{profile} requires {profile_model(profile, None)}")
         return
     if profile in MIXED:
         if not model or not model.strip() or model in (MODEL, provider.GLM_MODEL):
@@ -276,7 +291,7 @@ def run(
     profile = profile_for(state)
     role = stage[0]["stage"] if stage else ("evolution" if schema else "critic")
     model = stage_models(profile, model)[role]
-    if profile == CLAUDE:
+    if profile in CLAUDE_PROFILES:
         from . import claude
 
         return claude.run(state, model, message, log, output, schema, timeout, stage)
@@ -420,7 +435,12 @@ def _invoke(
             from .trajectory import Trace
 
             trace = Trace(
-                log, model, (auth["ANTHROPIC_AUTH_TOKEN"], provider.glm_key())
+                log,
+                model,
+                (
+                    auth["ANTHROPIC_AUTH_TOKEN"],
+                    provider.glm_key() if model == provider.GLM_MODEL else None,
+                ),
             )
             before = {
                 dst: dst.read_text(errors="replace")
@@ -514,7 +534,7 @@ def worker_user(profile=None):
         os.access(Path("/opt/openrsi-agent/bin") / binary, os.X_OK)
         for binary in (
             ("claude",)
-            if profile == CLAUDE
+            if profile in CLAUDE_PROFILES
             else ("codex", "codex-code-mode-host", "rg")
         )
     ):
@@ -561,7 +581,7 @@ def preflight(profile):
             stage_models=stage_models(profile, cloud["model"] or "指定的 Codex 模型"),
         )
     check_profile(profile, profile_model(profile, None))
-    user = worker_user(profile) if profile == CLAUDE else worker_user()
+    user = worker_user(profile) if profile in CLAUDE_PROFILES else worker_user()
     worker = Path(__file__).with_name("worker_linux.py").read_text()
     with tempfile.TemporaryDirectory(prefix="openrsi-check-", dir="/tmp") as tmp:
         os.chown(tmp, 0, user.pw_gid)
@@ -573,7 +593,7 @@ def preflight(profile):
                 "-c",
                 worker,
                 tmp,
-                "claude-check" if profile == CLAUDE else "check",
+                "claude-check" if profile in CLAUDE_PROFILES else "check",
             ],
             user=user.pw_uid,
             group=user.pw_gid,
@@ -609,6 +629,13 @@ def preflight(profile):
         m.get("id") == MODEL and m.get("max_model_len", 0) >= CONTEXT for m in models
     ):
         raise ValueError("未找到满足 128K 窗口要求的本地 Qwen 服务")
+    if profile == CLAUDE_QWEN:
+        return dict(
+            result,
+            **runtime_config(profile),
+            version=check.stdout.strip(),
+            stage_models=stage_models(profile, MODEL),
+        )
     return dict(result, model=MODEL, context=CONTEXT, endpoint=PROVIDER["base_url"])
 
 

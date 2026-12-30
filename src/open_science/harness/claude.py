@@ -41,7 +41,13 @@ def run(state, model, message, log, output, schema, timeout, stage):
     proc = _invoke(
         state,
         model,
-        provider.relay(model, claude=True),
+        provider.relay(
+            model,
+            claude=True,
+            output_schema=planning_packet.response_schema(payload)
+            if planning and model == provider.QWEN_MODEL
+            else None,
+        ),
         message,
         log,
         output,

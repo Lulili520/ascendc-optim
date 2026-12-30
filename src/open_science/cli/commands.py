@@ -253,7 +253,7 @@ def agent_check(args):
     from open_science.harness.runner import preflight
 
     result = preflight(None if args.profile == "codex" else args.profile)
-    if args.profile == "cannbot-claude":
+    if args.profile in ("cannbot-claude", "cannbot-qwen38"):
         from open_science.cannbot import workflow
 
         workflow.validate()
@@ -397,6 +397,11 @@ def cannbot(args):
 
     show(
         single(
-            args.operator, args.rounds, device(args), args.output, dry_run=args.dry_run
+            args.operator,
+            args.rounds,
+            device(args),
+            args.output,
+            dry_run=args.dry_run,
+            profile=args.profile,
         )
     )

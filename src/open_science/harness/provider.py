@@ -10,10 +10,12 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 GLM_URL = "https://open.bigmodel.cn/api/v1"
 CLAUDE_URL = "https://open.bigmodel.cn/api/anthropic"
+QWEN_MODEL = "Qwen3.8-27B"
+QWEN_URL = "http://127.0.0.1:8000"
 GLM_MODEL = "glm-5.4"
 GLM_KEY = Path("/root/autodl-tmp/.config/openrsi/glm.key")
 
@@ -58,9 +60,14 @@ def account():
 
 
 @contextmanager
-def relay(model, *, local_planner=None, glm=False, claude=False):
+def relay(model, *, local_planner=None, glm=False, claude=False, output_schema=None):
     """One stage, one capability, one model. No arbitrary destinations or headers."""
-    if glm or claude:
+    local_messages = claude and model == QWEN_MODEL
+    if local_messages:
+        if glm or local_planner is not None:
+            raise ValueError("incompatible local backend")
+        settings, url = {}, QWEN_URL
+    elif glm or claude:
         if model != GLM_MODEL or local_planner is not None:
             raise ValueError("invalid GLM planner")
         settings, url = {"model_reasoning_effort": "medium"}, GLM_URL
@@ -78,7 +85,11 @@ def relay(model, *, local_planner=None, glm=False, claude=False):
     if not selected:
         raise ValueError("请在 Codex 配置或 --model 中指定模型")
     secret = secrets.token_urlsafe(32)
-    client = build_opener(NoRedirect())
+    client = (
+        build_opener(ProxyHandler({}), NoRedirect())
+        if local_messages
+        else build_opener(NoRedirect())
+    )
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -103,7 +114,23 @@ def relay(model, *, local_planner=None, glm=False, claude=False):
                 data = json.loads(body)
                 if not isinstance(data, dict) or data.get("model") != selected:
                     return self.send_error(403)
-                if claude:
+                if local_messages:
+                    headers = {"anthropic-version": "2023-06-01"}
+                    data["chat_template_kwargs"] = {"enable_thinking": False}
+                    if self.path.partition("?")[0] == "/v1/messages":
+                        data.pop("thinking", None)
+                        data.pop("output_config", None)
+                        data["temperature"] = 0.1
+                        data["max_tokens"] = min(data.get("max_tokens", 8192), 8192)
+                        if output_schema:
+                            data["output_config"] = {
+                                "format": {
+                                    "type": "json_schema",
+                                    "schema": output_schema,
+                                }
+                            }
+                    body = json.dumps(data, ensure_ascii=False).encode()
+                elif claude:
                     headers = {
                         "Authorization": "Bearer " + token,
                         "anthropic-version": self.headers.get(
