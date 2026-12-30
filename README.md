@@ -1,6 +1,6 @@
 # AscendC Optim
 
-本分支使用 [CANNBot 初始化单轮优化](docs/cannbot.md)，Claude Code 接入 GLM-5.4，外层由 OpenRSI 统一调度三层循环。
+`main` 统一维护 [CANNBot 单轮优化](docs/cannbot.md)、Claude Code 执行环境和 OpenRSI 三层循环。GLM 和 Qwen 共用同一套代码，通过 `--profile` 切换。
 
 OpenRSI 在主控机上规划和实施 AscendC 算子优化，在昇腾设备上验证精度和时延。默认使用 910B2C 的 60 个算子，每题固定 5 个代表用例。每代每题规划 5 轮，全部结束后执行一次 Agent RSI。每两代合并 600 轮记录，自动运行一次 Model RSI，审核并按条件训练策略 LoRA。
 
@@ -15,6 +15,17 @@ OpenRSI 在主控机上规划和实施 AscendC 算子优化，在昇腾设备上
 ./cannbench.sh generations --dry-run
 ```
 
+## 选择模型
+
+| Claude Code 后端 | 代际实验预览 |
+|---|---|
+| GLM-5.4（默认） | `./cannbench.sh generations --profile cannbot-claude --dry-run` |
+| 本地 Qwen3.8-27B | `./cannbench.sh generations --profile cannbot-qwen38 --dry-run` |
+
+正式运行时请为不同配置指定独立的 `--output` 目录。模型服务、基线复用和轨迹位置见[运行指南](docs/cannbot.md)。
+
+## 项目导航
+
 | 要做的事 | 入口 |
 |---|---|
 | 准备策略训练数据和 LoRA 候选 | [Model RSI 使用指南](docs/model-rsi.md) |
@@ -25,13 +36,13 @@ OpenRSI 在主控机上规划和实施 AscendC 算子优化，在昇腾设备上
 | 查看代码和数据流 | [系统架构](docs/architecture.md) · [图解](docs/visuals/rsi-overview.html) · [角色分工](docs/visuals/openrsi-codex-roles.html) |
 | 维护 Agent | [技能](skills/README.md) · [领域知识](knowledge/README.md) · [经验](memory/README.md) · [提示词](prompts/) |
 | 配置 Agent 执行环境 | [统一执行环境](docs/generations.md#统一执行环境) · `./cannbench.sh agent-check --profile cannbot-claude` |
-| 使用本地 Qwen | [部署与权限](deploy/README.md) · [切换后端](docs/generations.md#本地-qwen-执行) · `./cannbench.sh agent-check --profile qwen38` |
+| 使用本地 Qwen | [部署与权限](deploy/README.md) · [切换后端](docs/generations.md#本地-qwen-执行) · `./cannbench.sh agent-check --profile cannbot-qwen38` |
 | 打包或提交线上评测 | [提交指南](docs/submission.md) · `./submit.sh` |
 
 ## 目录
 
 ```text
-ascendc-optim-cannbot/
+ascendc-optim/
 ├── src/open_science/   控制器、Agent、设备验证与报告
 ├── skills/             规划、实施、精度和时延技能
 ├── knowledge/          领域知识与优化机制
@@ -74,3 +85,8 @@ ascendc-optim-cannbot/
 ## 知识迭代
 
 用 `./cannbench.sh learn runs` 预览已验证的经验，追加 `--publish` 发布给后续实验。冲突提示自动停用，支持独立复测与版本回滚。参阅[知识与实验记忆](docs/knowledge.md)。
+
+
+## 历史版本
+
+日常开发使用 `main`。`archive/openrsi-codex` 保留整合前的 Codex 框架，`archive/legacy` 保留早期版本。早期算子优化和 Qwen 训练数据分支的原始提交分别由标签 `legacy/operator-optimization` 和 `legacy/qwen3-training-data` 保留。
