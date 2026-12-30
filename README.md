@@ -18,7 +18,7 @@ OpenRSI 在主控机上规划和实施 AscendC 算子优化，在昇腾设备上
 | 要做的事 | 入口 |
 |---|---|
 | 准备策略训练数据和 LoRA 候选 | [Model RSI 使用指南](docs/model-rsi.md) |
-| 了解完整流程 | [三层 RSI 循环图](docs/visuals/openrsi-three-loops.html) · [一页速览](docs/rsi-flow.md#流程速览) · [完整流程与实测案例](docs/rsi-flow.md) |
+| 了解完整流程 | [Worker、Monitor 与三层 RSI](docs/worker-monitor-rsi.md) · [三层 RSI 循环图](docs/visuals/openrsi-three-loops.html) · [一页速览](docs/rsi-flow.md#流程速览) · [完整流程与实测案例](docs/rsi-flow.md) |
 | 优化单题、批量运行或断点恢复 | [实验指南](docs/openrsi.md) · [设备评测](docs/cannbench_local.md) |
 | 运行整代实验、评估 Agent | [代际实验](docs/generations.md) · [策略设计](docs/strategy/design.md) · [瓶颈诊断](docs/strategy/bottleneck.md) |
 | 查逐轮时延和最佳版本 | [实时看板](dashboard/README.md) · `runs/ascendc/` |
